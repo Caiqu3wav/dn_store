@@ -11,6 +11,7 @@ import { toast } from 'react-hot-toast';
 import { uploadToCloudinary } from '@/utils/cloudinary';
 import { normalizeProductColor, productColorOptions } from '@/utils/productColor';
 import { VariantDraft, VariantStockEditor } from '../VariantStockEditor';
+import { LocalImageField } from '../LocalImageField';
 import { Button, Card, IconLink, LinkButton, PageHeader } from '../../_components/ui';
 import { Checkbox, Field, Input, Select, Textarea } from '../../_components/form';
 
@@ -39,6 +40,7 @@ export default function NovoProdutoPage() {
     // Images
     const [files, setFiles] = useState<File[]>([]);
     const [imagePreviews, setImagePreviews] = useState<string[]>([]);
+    const [localImagePaths, setLocalImagePaths] = useState<string[]>([]);
     const [isDragging, setIsDragging] = useState(false);
     const fileInputRef = useRef<HTMLInputElement>(null);
 
@@ -88,7 +90,7 @@ export default function NovoProdutoPage() {
         try {
             // 1. Upload Images
             const imageUrls = await Promise.all(files.map(file => uploadToCloudinary(file)));
-            const imagesPayload = imageUrls.map((url, index) => ({
+            const imagesPayload = [...imageUrls, ...localImagePaths].map((url, index) => ({
                 imageUrl: url,
                 main: index === 0 // A primeira é a principal
             }));
@@ -293,6 +295,12 @@ export default function NovoProdutoPage() {
                             onChange={handleFileChange}
                         />
                     </div>
+
+                    <LocalImageField
+                        paths={localImagePaths}
+                        onChange={setLocalImagePaths}
+                        hasOtherImages={files.length > 0}
+                    />
                 </Card>
 
                 {/* Submit Actions */}

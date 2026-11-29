@@ -4,6 +4,7 @@ import com.dnstore.backend.exception.ResourceNotFoundException;
 import com.dnstore.backend.model.Category;
 import com.dnstore.backend.model.PhysicalProduct;
 import com.dnstore.backend.model.Product;
+import com.dnstore.backend.model.ProductImage;
 import com.dnstore.backend.model.ProductVariant;
 import com.dnstore.backend.model.enums.ProductRemovalOutcome;
 import com.dnstore.backend.repository.CategoryRepository;
@@ -310,5 +311,73 @@ class ProductServiceTest {
 
         assertThat(productService.delete(id)).isEmpty();
         verify(productRepository, never()).delete(any(Product.class));
+    }
+
+    private PhysicalProduct productWithImage(String imageUrl) {
+        PhysicalProduct product = new PhysicalProduct();
+        product.setName("Camiseta");
+        product.setPrice(new BigDecimal("50.00"));
+        product.setStock(5);
+        ProductImage image = new ProductImage();
+        image.setImageUrl(imageUrl);
+        image.setMain(true);
+        product.getImages().add(image);
+        return product;
+    }
+
+    @Test
+    void create_withLocalAssetImage_shouldPersistImage() {
+        PhysicalProduct product = productWithImage("/assets/Images/products/camisa.png");
+        when(productRepository.save(any(PhysicalProduct.class))).thenAnswer(invocation -> {
+            PhysicalProduct saved = invocation.getArgument(0);
+            saved.setId(UUID.randomUUID());
+            return saved;
+        });
+        when(productVariantRepository.findByProductId(any(UUID.class))).thenReturn(List.of());
+
+        Product saved = productService.create(product);
+
+        assertThat(saved.getImages()).singleElement().satisfies(image -> {
+            assertThat(image.getImageUrl()).isEqualTo("/assets/Images/products/camisa.png");
+            assertThat(image.getProduct()).isSameAs(saved);
+        });
+    }
+
+    @Test
+    void create_withTraversalImagePath_shouldFailBeforeSaving() {
+        PhysicalProduct product = productWithImage("/assets/Images/products/../../secret.png");
+
+        assertThatThrownBy(() -> productService.create(product))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("/assets/Images/products/");
+        verify(productRepository, never()).save(any());
+    }
+
+    @Test
+    void create_withJavascriptImageUrl_shouldFailBeforeSaving() {
+        PhysicalProduct product = productWithImage("javascript:alert(1)");
+
+        assertThatThrownBy(() -> productService.create(product))
+                .isInstanceOf(IllegalArgumentException.class);
+        verify(productRepository, never()).save(any());
+    }
+
+    @Test
+    void createAll_withInvalidImage_shouldFailBeforeSaving() {
+        PhysicalProduct product = productWithImage("/assets/other/camisa.png");
+
+        assertThatThrownBy(() -> productService.createAll(List.of(product)))
+                .isInstanceOf(IllegalArgumentException.class);
+        verify(productRepository, never()).save(any());
+    }
+
+    @Test
+    void update_withInvalidImage_shouldFailBeforeLookup() {
+        UUID id = UUID.randomUUID();
+        PhysicalProduct updated = productWithImage("data:image/png;base64,AAAA");
+
+        assertThatThrownBy(() -> productService.update(id, updated))
+                .isInstanceOf(IllegalArgumentException.class);
+        verify(productRepository, never()).findById(any());
     }
 }
