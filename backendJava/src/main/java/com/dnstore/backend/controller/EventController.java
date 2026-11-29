@@ -1,7 +1,10 @@
 package com.dnstore.backend.controller;
 
+import com.dnstore.backend.dto.EventCalendarDtos.CalendarView;
+import com.dnstore.backend.dto.EventCalendarDtos.EventView;
 import com.dnstore.backend.model.Event;
 import com.dnstore.backend.repository.EventRepository;
+import com.dnstore.backend.service.EventCalendarService;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -24,11 +27,26 @@ import java.util.UUID;
 public class EventController {
 
     private final EventRepository eventRepository;
+    private final EventCalendarService calendarService;
 
-    /** GET /api/events — lista eventos ativos ordenados por data (público) */
+    /** GET /api/events — lista eventos ativos e publicados ordenados por data (público) */
     @GetMapping
     public ResponseEntity<List<Event>> listActive() {
-        return ResponseEntity.ok(eventRepository.findByActiveTrueOrderByDateAsc());
+        return ResponseEntity.ok(eventRepository.findByActiveTrueAndPublishedTrueOrderByDateAsc());
+    }
+
+    /** GET /api/events/calendar?year= — etapas publicadas do ano, com status calculado (público) */
+    @GetMapping("/calendar")
+    public ResponseEntity<CalendarView> calendar(@RequestParam(required = false) Integer year) {
+        return ResponseEntity.ok(calendarService.calendar(year));
+    }
+
+    /** GET /api/events/next — próxima etapa publicada a partir de hoje; 204 se não houver (público) */
+    @GetMapping("/next")
+    public ResponseEntity<EventView> next() {
+        return calendarService.nextEvent()
+                .map(ResponseEntity::ok)
+                .orElseGet(() -> ResponseEntity.noContent().build());
     }
 
     /** GET /api/events/all — lista todos incluindo inativos (ADMIN) */
@@ -38,10 +56,11 @@ public class EventController {
         return ResponseEntity.ok(eventRepository.findAll());
     }
 
-    /** GET /api/events/{id} */
+    /** GET /api/events/{id} — só eventos ativos e publicados (público) */
     @GetMapping("/{id}")
     public ResponseEntity<Event> getById(@PathVariable UUID id) {
         return eventRepository.findById(id)
+                .filter(event -> event.isActive() && event.isPublished())
                 .map(ResponseEntity::ok)
                 .orElse(ResponseEntity.notFound().build());
     }

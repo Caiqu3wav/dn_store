@@ -38,6 +38,19 @@ public class Event {
     @Column(name = "registration_url", length = 500)
     private String registrationUrl;
 
+    @Column(name = "map_embed_url", length = 1000)
+    private String mapEmbedUrl;
+
+    @Column(name = "coverage_url", length = 500)
+    private String coverageUrl;
+
+    @Column(name = "stage_number")
+    private Integer stageNumber;
+
     @Column(nullable = false)
     private boolean active = true;
+
+    /** Só eventos publicados aparecem no site público; o padrão é false para não expor rascunhos. */
+    @Column(nullable = false)
+    private boolean published = false;
 }

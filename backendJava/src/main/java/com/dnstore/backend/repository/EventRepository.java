@@ -9,5 +9,12 @@ import java.util.UUID;
 
 @Repository
 public interface EventRepository extends JpaRepository<Event, UUID> {
-    List<Event> findByActiveTrueOrderByDateAsc();
+    /** Eventos visíveis no site público (ativos e publicados), ordenados por data. */
+    List<Event> findByActiveTrueAndPublishedTrueOrderByDateAsc();
+
+    /** Base do calendário público: ativos, publicados e com data definida. */
+    List<Event> findByActiveTrueAndPublishedTrueAndDateIsNotNull();
+
+    /** Base do calendário administrativo: tudo que não foi removido pelo fluxo antigo (active=false). */
+    List<Event> findByActiveTrue();
 }
