@@ -423,6 +423,11 @@ public class ProductService {
             categoryRepository.findById(product.getCategory().getId())
                     .orElseThrow(() -> new ResourceNotFoundException("Categoria não encontrada."));
         }
+        if (product.getImages() != null) {
+            for (ProductImage image : product.getImages()) {
+                ProductImageUrlValidator.validate(image == null ? null : image.getImageUrl());
+            }
+        }
     }
 
     // --- D: Delete ---

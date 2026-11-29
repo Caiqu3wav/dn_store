@@ -11,6 +11,7 @@ import { Category, Product, ProductImage } from '@/types';
 import { uploadToCloudinary } from '@/utils/cloudinary';
 import { normalizeProductColor, productColorOptions } from '@/utils/productColor';
 import { VariantDraft, VariantStockEditor } from '../VariantStockEditor';
+import { LocalImageField } from '../LocalImageField';
 import { Button, Card, IconLink, LinkButton, PageHeader, Skeleton } from '../../_components/ui';
 import { Checkbox, Field, Input, Select, Textarea } from '../../_components/form';
 
@@ -40,6 +41,7 @@ export default function EditProductPage() {
     const { data: categories } = useSWR<Category[]>('/categories', fetcher);
     const [form, setForm] = useState<ProductForm>(emptyForm);
     const [images, setImages] = useState<ProductImage[]>([]);
+    const [localImagePaths, setLocalImagePaths] = useState<string[]>([]);
     const [variants, setVariants] = useState<VariantDraft[]>([]);
     const [files, setFiles] = useState<File[]>([]);
     const [loadingData, setLoadingData] = useState(true);
@@ -117,7 +119,7 @@ export default function EditProductPage() {
             const uploadedUrls = await Promise.all(files.map(uploadToCloudinary));
             const allImages = [
                 ...images,
-                ...uploadedUrls.map(imageUrl => ({ imageUrl, main: false }))
+                ...[...uploadedUrls, ...localImagePaths].map(imageUrl => ({ imageUrl, main: false }))
             ].map((image, index) => ({ ...image, main: index === 0 }));
 
             await productService.updateProduct(id, {
@@ -236,6 +238,11 @@ export default function EditProductPage() {
                             <button type="button" onClick={() => setFiles(current => current.filter((_, fileIndex) => fileIndex !== index))} className="rounded text-xs text-adm-danger hover:underline focus-visible:outline-2 focus-visible:outline-adm-accent-ink">Remover</button>
                         </div>)}
                     </div>}
+                    <LocalImageField
+                        paths={localImagePaths}
+                        onChange={setLocalImagePaths}
+                        hasOtherImages={images.length > 0 || files.length > 0}
+                    />
                 </Card>
 
                 <div className="sticky bottom-0 z-10 -mx-4 flex justify-end gap-2 border-t border-adm-line bg-adm-canvas/95 px-4 py-3 backdrop-blur sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
