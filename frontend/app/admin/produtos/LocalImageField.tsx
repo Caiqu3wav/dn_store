@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import Image from 'next/image';
 import { FolderOpen, Plus, Trash2 } from 'lucide-react';
-import { LOCAL_PRODUCT_IMAGE_PREFIX, validateLocalProductImagePath } from '@/utils/localProductImage';
+import { LOCAL_PRODUCT_IMAGE_PREFIX, LOCAL_PRODUCT_IMAGE_PREFIXES, validateLocalProductImagePath } from '@/utils/localProductImage';
 import { Button } from '../_components/ui';
 import { Field, Input } from '../_components/form';
 
@@ -46,7 +46,9 @@ export function LocalImageField({ paths, onChange, hasOtherImages }: LocalImageF
             <h3 className="text-sm font-medium text-adm-ink">Usar imagem da pasta assets</h3>
             <Field
                 label="Caminho da imagem"
-                hint={<>Arquivo já existente em <code>frontend/public{LOCAL_PRODUCT_IMAGE_PREFIX}</code></>}
+                hint={<>Arquivo já existente em {LOCAL_PRODUCT_IMAGE_PREFIXES.map((prefix, index) => (
+                    <span key={prefix}>{index > 0 && ' ou '}<code>frontend/public{prefix}</code></span>
+                ))}</>}
             >
                 <div className="flex gap-2">
                     <Input
