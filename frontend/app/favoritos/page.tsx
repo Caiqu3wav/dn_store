@@ -58,7 +58,7 @@ export default function FavoritosPage() {
                         </p>
                         <Link
                             href="/produtos"
-                            className="inline-block bg-brand-secondary hover:bg-brand-secondary/90 text-white font-semibold py-3 px-8 rounded-lg transition-colors"
+                            className="inline-block bg-brand-red-primary hover:bg-brand-red-primary/90 text-white font-semibold py-3 px-8 rounded-lg transition-colors"
                         >
                             Explorar Produtos
                         </Link>

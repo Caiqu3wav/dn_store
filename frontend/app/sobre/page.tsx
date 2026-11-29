@@ -64,7 +64,7 @@ export default function SobrePage() {
                     >
                         <Link
                             href="/produtos"
-                            className="inline-flex items-center px-8 py-3 mt-5 rounded-full bg-brand-red-primary text-white font-medium hover:bg-red-700 transition-colors"
+                            className="inline-flex items-center px-8 py-3 mt-5 rounded-full bg-brand-secondary text-white font-medium hover:bg-brand-red-primary transition-colors"
                         >
                             Conheça os Produtos
                         </Link>

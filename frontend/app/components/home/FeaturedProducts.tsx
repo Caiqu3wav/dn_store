@@ -106,7 +106,7 @@ export function FeaturedProducts() {
                     {canScrollLeft && (
                         <button
                             onClick={() => scroll('left')}
-                            className="absolute left-2 top-1/2 -translate-y-1/2 z-10 bg-white hover:bg-brand-secondary hover:text-white shadow-lg rounded-full p-2.5 transition-all duration-200 border border-gray-100 text-black"
+                            className="absolute left-2 top-1/2 -translate-y-1/2 z-10 bg-white hover:bg-brand-red-primary hover:text-white shadow-lg rounded-full p-2.5 transition-all duration-200 border border-gray-100 text-black"
                             aria-label="Scroll left"
                         >
                             <ChevronLeft className="w-6 h-6" />
@@ -117,7 +117,7 @@ export function FeaturedProducts() {
                     {canScrollRight && (
                         <button
                             onClick={() => scroll('right')}
-                            className="absolute right-2 top-1/2 -translate-y-1/2 z-10 bg-white hover:bg-brand-secondary hover:text-white shadow-lg rounded-full p-2.5 transition-all duration-200 border border-gray-100 text-black"
+                            className="absolute right-2 top-1/2 -translate-y-1/2 z-10 bg-white hover:bg-brand-red-primary hover:text-white shadow-lg rounded-full p-2.5 transition-all duration-200 border border-gray-100 text-black"
                             aria-label="Scroll right"
                         >
                             <ChevronRight className="w-6 h-6" />

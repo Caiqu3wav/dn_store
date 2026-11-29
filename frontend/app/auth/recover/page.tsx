@@ -43,7 +43,7 @@ export default function RecoverPasswordPage() {
                         fontSize: 28,
                         fontWeight: 700,
                         marginBottom: 12,
-                        color: '#111111',
+                        color: '#111111',  
                     }}
                 >
                     Esqueci minha senha
@@ -104,13 +104,13 @@ export default function RecoverPasswordPage() {
                     <button
                         type="submit"
                         disabled={isLoading || isSent}
+                        className={isSent ? 'bg-[#166534]' : 'bg-brand-red-primary'}
                         style={{
                             marginTop: 16,
                             width: '100%',
                             padding: 12,
                             border: 'none',
                             borderRadius: 6,
-                            background: isSent ? '#166534' : '#ff0000',
                             color: '#ffffff',
                             cursor: 'pointer',
                             fontSize: 16,

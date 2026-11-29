@@ -172,7 +172,7 @@ function ProdutosCatalog() {
               aria-expanded={isMobileFiltersOpen}
               aria-controls={isMobileFiltersOpen ? 'mobile-product-filters' : undefined}
               onClick={() => setIsMobileFiltersOpen(true)}
-              className="flex items-center gap-2 text-brand-secondary font-bold px-4 py-2 rounded-xl bg-brand-secondary/10 hover:bg-brand-secondary/20 transition-colors"
+              className="flex items-center gap-2 text-brand-red-primary font-bold px-4 py-2 rounded-xl bg-brand-red-primary/10 hover:bg-brand-red-primary/20 transition-colors"
             >
               <SlidersHorizontal className="w-5 h-5" />
               Filtros
@@ -297,8 +297,8 @@ function ProdutosCatalog() {
               w-5 h-5 rounded border flex items-center justify-center transition-all duration-200
               ${
                 selectedCategory === category.id
-                  ? 'bg-brand-secondary border-brand-secondary'
-                  : 'bg-white border-gray-300 group-hover:border-brand-secondary'
+                  ? 'bg-brand-red-primary border-brand-red-primary'
+                  : 'bg-white border-gray-300 group-hover:border-brand-red-primary'
               }
             `}
           >
@@ -367,7 +367,7 @@ function ProdutosCatalog() {
                       <button
                         type="button"
                         onClick={closeMobileFilters}
-                        className="w-full bg-brand-secondary text-white py-3 rounded-xl font-bold hover:bg-[#1A1B1D] transition-colors"
+                        className="w-full bg-brand-red-primary text-white py-3 rounded-xl font-bold hover:bg-[#1A1B1D] transition-colors"
                       >
                         Ver {filteredAndSortedProducts.length} produtos
                       </button>
@@ -480,7 +480,7 @@ function ProdutosCatalog() {
                     setSelectedCategory('');
                     setSelectedSize('');
                   }}
-                  className="mt-6 font-bold text-brand-secondary hover:text-[#1A1B1D] transition-colors border-b-2 border-brand-secondary hover:border-[#1A1B1D] pb-1"
+                  className="mt-6 font-bold text-brand-red-primary hover:text-[#1A1B1D] transition-colors border-b-2 border-brand-red-primary hover:border-[#1A1B1D] pb-1"
                 >
                   Limpar todos os filtros
                 </button>
