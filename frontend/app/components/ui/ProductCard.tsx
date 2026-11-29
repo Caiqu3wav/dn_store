@@ -109,7 +109,7 @@ export function ProductCard({ product }: ProductCardProps) {
             aria-label={isFav ? 'Remover dos favoritos' : 'Adicionar aos favoritos'}
             className={`w-9 h-9 rounded-full flex items-center justify-center hover:scale-110 transition-all shadow-sm ${
               isFav
-                ? "bg-red-500 text-white"
+                ? "bg-brand-red-primary text-white"
                 : "bg-white/90 backdrop-blur-sm text-gray-600 hover:text-brand-secondary"
             }`}
           >

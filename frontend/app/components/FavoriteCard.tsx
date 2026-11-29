@@ -132,7 +132,7 @@ export function FavoriteCard({ product }: FavoriteCardProps) {
                     className={`w-full py-2 px-3 rounded font-medium text-sm transition-all duration-300 flex items-center justify-center gap-2 ${
                         isAdded
                             ? 'bg-green-600 text-black'
-                            : 'bg-brand-secondary hover:bg-brand-secondary/90 text-black disabled:bg-gray-600 disabled:cursor-not-allowed'
+                            : 'bg-brand-red-primary hover:bg-brand-red-primary/90 text-white disabled:bg-gray-600 disabled:cursor-not-allowed'
                     }`}
                 >
                     <ShoppingCart className="w-4 h-4" />
