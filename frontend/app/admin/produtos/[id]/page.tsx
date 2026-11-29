@@ -213,7 +213,7 @@ export default function EditProductPage() {
                     <div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
                         {(['weight', 'width', 'height', 'depth'] as const).map((field, index) => (
                             <Field key={field} label={['Peso (kg)', 'Largura (cm)', 'Altura (cm)', 'Profundidade (cm)'][index]}>
-                                <Input min="0" step="0.1" type="number" value={form[field]} onChange={event => updateField(field, event.target.value)} />
+                                <Input min="0" step={field === 'weight' ? '0.01' : '0.1'} type="number" value={form[field]} onChange={event => updateField(field, event.target.value)} />
                             </Field>
                         ))}
                     </div>
