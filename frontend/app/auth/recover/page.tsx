@@ -43,7 +43,7 @@ export default function RecoverPasswordPage() {
                         fontSize: 28,
                         fontWeight: 700,
                         marginBottom: 12,
-                        color: '#111111',
+                        color: '#111111',  
                     }}
                 >
                     Esqueci minha senha
