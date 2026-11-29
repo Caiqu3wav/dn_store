@@ -2,8 +2,14 @@
 
 import { Suspense, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
+import { ArrowLeft, Loader2, Lock } from 'lucide-react';
 import { authService } from '@/services/authService';
 import { getApiErrorMessage } from '@/utils/apiError';
+
+const inputClassName =
+    'h-12 w-full rounded-xl border border-gray-300 bg-white pl-11 pr-4 text-base text-[#111111] outline-none transition placeholder:text-gray-500 focus:border-brand-red-primary focus:ring-2 focus:ring-brand-red-primary disabled:cursor-not-allowed disabled:bg-gray-50 disabled:text-gray-600';
+const inputIconClassName =
+    'pointer-events-none absolute left-3.5 top-1/2 h-5 w-5 -translate-y-1/2 text-gray-500';
 
 function ResetPasswordForm() {
     const router = useRouter();
@@ -49,156 +55,88 @@ function ResetPasswordForm() {
     };
 
     return (
-        <div
-            style={{
-                minHeight: '100vh',
-                display: 'flex',
-                justifyContent: 'center',
-                alignItems: 'center',
-                padding: 20,
-                backgroundColor: '#ffffff',
-                color: '#000000',
-            }}
-        >
-            <div
-                style={{
-                    width: '100%',
-                    maxWidth: 520,
-                }}
-            >
-                <h1
-                    style={{
-                        fontSize: 28,
-                        fontWeight: 700,
-                        marginBottom: 12,
-                        textAlign: 'center',
-                        color: '#111111'
-                    }}
-                >
-                    Criar nova senha
-                </h1>
+        <div className="flex min-h-[calc(100vh-4.5rem)] items-center justify-center bg-white px-4 py-10 text-[#111111]">
+            <div className="w-full max-w-md rounded-2xl border border-gray-200 bg-white p-8 shadow-lg shadow-black/5">
+                <div className="mb-6 flex flex-col items-center text-center">
+                    <div className="mb-5 flex h-14 w-14 items-center justify-center rounded-full bg-brand-red-primary/10">
+                        <Lock className="h-7 w-7 text-brand-red-primary" aria-hidden="true" />
+                    </div>
 
-                <p
-                    style={{
-                        color: '#444444',
-                        marginBottom: 20,
-                         textAlign: 'center',
-                    }}
-                >
-                    {isComplete ? 'Sua senha foi atualizada. Agora você pode entrar com a nova senha.' : 'Crie uma senha segura para sua conta.'}
-                </p>
+                    <h1 className="text-2xl font-bold text-[#111111]">Criar nova senha</h1>
 
-                <form
-                    onSubmit={handleSubmit}
-                    style={{
-                        backgroundColor: '#f7f7f7',
-                        padding: 20,
-                        borderRadius: 10,
-                        boxShadow: '0 6px 20px rgba(0,0,0,0.10)',
-                    }}
-                >
-                    <label
-                        style={{
-                            display: 'block',
-                            fontWeight: 700,
-                            marginBottom: 8,
-                            color: '#000000',
-                        }}
-                    >
+                    <p aria-live="polite" className="mt-2 text-sm leading-relaxed text-gray-600">
+                        {isComplete ? 'Sua senha foi atualizada. Agora você pode entrar com a nova senha.' : 'Crie uma senha segura para sua conta.'}
+                    </p>
+                </div>
+
+                <form onSubmit={handleSubmit}>
+                    <label htmlFor="reset-password" className="mb-2 block text-sm font-semibold text-[#111111]">
                         Nova senha
                     </label>
 
-                    <input
-                        type="password"
-                        placeholder="Digite sua nova senha"
-                        value={password}
-                        onChange={(e) => setPassword(e.target.value)}
-                        required
-                        minLength={8}
-                        maxLength={128}
-                        disabled={isLoading || isComplete || !token}
-                        style={{
-                            width: '100%',
-                            padding: 12,
-                            borderRadius: 6,
-                            border: '1px solid #cccccc',
-                            outline: 'none',
-                            boxSizing: 'border-box',
-                            marginBottom: 16,
-                            backgroundColor: '#ffffff',
-                            color: '#000000',
-                        }}
-                    />
+                    <div className="relative mb-4">
+                        <Lock className={inputIconClassName} aria-hidden="true" />
+                        <input
+                            id="reset-password"
+                            type="password"
+                            placeholder="Digite sua nova senha"
+                            value={password}
+                            onChange={(e) => setPassword(e.target.value)}
+                            required
+                            minLength={8}
+                            maxLength={128}
+                            disabled={isLoading || isComplete || !token}
+                            className={inputClassName}
+                        />
+                    </div>
 
-                    <label
-                        style={{
-                            display: 'block',
-                            fontWeight: 700,
-                            marginBottom: 8,
-                            color: '#000000',
-                        }}
-                    >
+                    <label htmlFor="reset-confirm-password" className="mb-2 block text-sm font-semibold text-[#111111]">
                         Confirmar senha
                     </label>
 
-                    <input
-                        type="password"
-                        placeholder="Digite a senha novamente"
-                        value={confirmPassword}
-                        onChange={(e) => setConfirmPassword(e.target.value)}
-                        required
-                        minLength={8}
-                        maxLength={128}
-                        disabled={isLoading || isComplete || !token}
-                        style={{
-                            width: '100%',
-                            padding: 12,
-                            borderRadius: 6,
-                            border: '1px solid #cccccc',
-                            outline: 'none',
-                            boxSizing: 'border-box',
-                            backgroundColor: '#ffffff',
-                            color: '#000000',
-                        }}
-                    />
+                    <div className="relative">
+                        <Lock className={inputIconClassName} aria-hidden="true" />
+                        <input
+                            id="reset-confirm-password"
+                            type="password"
+                            placeholder="Digite a senha novamente"
+                            value={confirmPassword}
+                            onChange={(e) => setConfirmPassword(e.target.value)}
+                            required
+                            minLength={8}
+                            maxLength={128}
+                            disabled={isLoading || isComplete || !token}
+                            className={inputClassName}
+                        />
+                    </div>
 
                     {error && (
                         <p
-                            style={{
-                                color: '#ff0000',
-                                marginTop: 12,
-                                marginBottom: 0,
-                                fontSize: 14,
-                            }}
+                            role="alert"
+                            className="mt-4 rounded-lg border border-red-200 bg-red-50 px-3 py-2 text-sm text-red-700"
                         >
                             {error}
                         </p>
                     )}
 
-                            <button
-                                type="submit"
-                                disabled={isLoading || !token}
-                                className="w-full rounded-lg bg-brand-red-primary py-3 text-sm font-semibold text-white transition hover:bg-brand-secondary disabled:cursor-not-allowed disabled:opacity-50"
-                            >
-                                {isLoading ? 'Salvando...' : 'Redefinir senha'}
-                            </button>
-
                     <button
-                        type="button"
-                        onClick={() => router.push('/auth')}
-                        style={{
-                            display: 'block',
-                            margin: '16px auto 0',
-                            border: 'none',
-                            backgroundColor: 'transparent',
-                            color: '#0070f3',
-                            cursor: 'pointer',
-                            fontSize: 14,
-                        }}
+                        type="submit"
+                        disabled={isLoading || !token}
+                        className="mt-6 flex h-12 w-full items-center justify-center gap-2 rounded-xl bg-brand-red-primary text-base font-semibold text-white transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-red-primary enabled:hover:bg-brand-secondary disabled:cursor-not-allowed disabled:opacity-70"
                     >
-                        Voltar para o login
+                        {isLoading && <Loader2 className="h-5 w-5 animate-spin" aria-hidden="true" />}
+                        {isLoading ? 'Salvando...' : 'Redefinir senha'}
                     </button>
                 </form>
+
+                <button
+                    type="button"
+                    onClick={() => router.push('/auth')}
+                    className="mt-6 flex w-full items-center justify-center gap-2 rounded-lg px-4 py-3 text-sm font-medium text-gray-600 transition hover:text-brand-red-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-red-primary"
+                >
+                    <ArrowLeft className="h-4 w-4" aria-hidden="true" />
+                    Voltar para o login
+                </button>
             </div>
         </div>
     );
