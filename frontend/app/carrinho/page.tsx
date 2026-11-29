@@ -46,7 +46,7 @@ export default function CartPage() {
                                     <div className="min-w-0 flex-1">
                                         <h3 className="font-bold text-lg">{item.name}</h3>
                                         <p className="text-sm text-gray-500">Tamanho: {item.size}</p>
-                                        <p className="font-bold text-brand-red mt-1">
+                                        <p className="font-bold text-brand-red-primary mt-1">
                                             {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(item.price)}
                                         </p>
                                         <p className="mt-1 text-sm text-gray-600">

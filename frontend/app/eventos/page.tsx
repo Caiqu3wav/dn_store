@@ -180,7 +180,7 @@ export default function EventosPage() {
                     href="https://desafionatureza.com.br"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex-1 bg-brand-red-primary text-white font-black px-6 py-4 rounded-xl transition-all hover:bg-brand-red-secondary hover:shadow-lg hover:-translate-y-1 text-center text-lg flex items-center justify-center gap-2"
+                    className="flex-1 bg-brand-red-primary text-white font-black px-6 py-4 rounded-xl transition-all hover:bg-brand-secondary hover:shadow-lg hover:-translate-y-1 text-center text-lg flex items-center justify-center gap-2"
                   >
                     Garantir Inscrição
                     <ArrowRight className="w-5 h-5" />
@@ -320,7 +320,7 @@ export default function EventosPage() {
                 >
 
                   {isNext && (
-                    <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-brand-red-primary text-white text-xs font-black px-4 py-1 rounded-full uppercase tracking-wider shadow-lg whitespace-nowrap">
+                    <div className="absolute -top-3 left-1/2 -translate-x-1/2 bg-brand-secondary text-white text-xs font-black px-4 py-1 rounded-full uppercase tracking-wider shadow-lg whitespace-nowrap">
                       Próxima Etapa
                     </div>
                   )}
@@ -364,7 +364,7 @@ export default function EventosPage() {
                         href="https://desafionatureza.com.br"
                         target="_blank"
                         rel="noopener noreferrer"
-                        className="block w-full bg-brand-red-primary text-white font-bold py-3 rounded-lg hover:bg-brand-red-secondary transition-colors text-sm text-center"
+                        className="block w-full bg-brand-secondary text-white font-bold py-3 rounded-lg hover:bg-brand-red-primary transition-colors text-sm text-center"
                       >
                         Inscreva-se
                       </Link>

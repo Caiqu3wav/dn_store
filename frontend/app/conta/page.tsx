@@ -15,7 +15,7 @@ type Order = { id: string; status: string; total: number; createdAt: string };
 const cardClass = 'scroll-mt-28 rounded-2xl bg-white p-6 shadow-sm ring-1 ring-gray-200/70';
 const cardTitleClass = 'mb-5 text-xl font-bold';
 const inputClass = 'w-full rounded-lg border border-gray-300 bg-white p-3 outline-none transition focus:border-brand-red-primary focus:ring-2 focus:ring-brand-red-primary/20';
-const primaryButtonClass = 'rounded-lg bg-brand-red-primary px-5 py-3 font-bold text-white transition hover:bg-red-900 disabled:opacity-60';
+const primaryButtonClass = 'rounded-lg bg-brand-red-primary px-5 py-3 font-bold text-white transition hover:bg-brand-secondary disabled:opacity-60';
 
 const emptyAddress: Address = { street: '', number: '', complement: '', neighborhood: '', city: '', state: '', zipCode: '' };
 
@@ -192,7 +192,7 @@ export default function AccountPage() {
               <h1 className="text-2xl font-black leading-tight sm:text-3xl">Olá, {user.name}</h1>
             </div>
           </div>
-          {user.role === 'ADMIN' && <Link href="/admin" className="rounded-lg bg-brand-red-primary px-5 py-3 font-bold text-white shadow-sm transition hover:bg-red-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-red-primary">Acessar painel admin</Link>}
+          {user.role === 'ADMIN' && <Link href="/admin" className="rounded-lg bg-brand-red-primary px-5 py-3 font-bold text-white shadow-sm transition hover:bg-brand-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-red-primary">Acessar painel admin</Link>}
         </header>
         {message && <p role={messageIsError ? 'alert' : 'status'} className={`rounded-lg border p-3 text-sm ${messageIsError ? 'border-red-200 bg-red-50 text-red-800' : 'border-green-200 bg-green-50 text-green-800'}`}>{message}</p>}
         <div className="grid gap-8 lg:grid-cols-[14rem_1fr]">

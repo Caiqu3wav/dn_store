@@ -95,7 +95,7 @@ export function StepConfirmation({ orderId, paymentMethod, result, onRetry, onBa
                 <p className="text-xs text-gray-400">Pedido #{orderId}</p>
                 <Link
                     href="/"
-                    className="inline-block mt-4 text-white font-bold px-8 py-4 rounded-xl hover:bg-brand-secondary transition-colors"
+                    className="inline-block mt-4 bg-brand-red-primary text-white font-bold px-8 py-4 rounded-xl hover:bg-brand-secondary transition-colors"
                 >
                     Voltar para a Loja
                 </Link>
@@ -217,7 +217,7 @@ export function StepConfirmation({ orderId, paymentMethod, result, onRetry, onBa
                             href={result.boletoUrl}
                             target="_blank"
                             rel="noopener noreferrer"
-                            className="flex items-center justify-center gap-2 w-full bg-brand-primary text-white font-bold py-4 rounded-xl hover:bg-brand-secondary transition-colors"
+                            className="flex items-center justify-center gap-2 w-full bg-brand-red-primary text-white font-bold py-4 rounded-xl hover:bg-brand-secondary transition-colors"
                         >
                             <ExternalLink className="w-4 h-4" />
                             Abrir Boleto

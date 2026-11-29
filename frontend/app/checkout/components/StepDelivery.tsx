@@ -357,7 +357,7 @@ export function StepDelivery({
             <button
                 onClick={onNext}
                 disabled={!isValid || loadingCep}
-                className="w-full bg-red-500 text-white font-bold py-4 rounded-xl hover:bg-brand-secondary transition-colors disabled:cursor-not-allowed"
+                className="w-full bg-brand-red-primary text-white font-bold py-4 rounded-xl hover:bg-brand-secondary transition-colors disabled:cursor-not-allowed"
             >
                 Continuar para Pagamento →
             </button>

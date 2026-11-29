@@ -70,7 +70,7 @@ body {
  * Tokens do painel admin (prefixo adm- para não colidir com a loja: o Button da loja já usa
  * `hover:bg-accent`). Escala de superfícies: canvas < sunken < surface < raised.
  * Contraste (WCAG) medido contra adm-surface: ink 15:1, ink-muted 7.5:1, ink-subtle 5.3:1,
- * accent-ink 6.8:1; texto branco sobre adm-accent 6:1.
+ * accent-ink 6.8:1; texto branco sobre adm-accent 4,8:1 (hover 6,1:1).
  */
 @theme {
   --color-adm-canvas: #141517;
@@ -85,8 +85,8 @@ body {
   --color-adm-ink-muted: #a9abb3;
   --color-adm-ink-subtle: #8e9098;
 
-  --color-adm-accent: #c70808;
-  --color-adm-accent-hover: #a30606;
+  --color-adm-accent: #e60000;
+  --color-adm-accent-hover: #c70808;
   --color-adm-accent-ink: #ff7a7a;
 
   --color-adm-success: #34d399;

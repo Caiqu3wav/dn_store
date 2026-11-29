@@ -126,7 +126,7 @@ export default function CheckoutPage() {
         return (
             <div className="min-h-screen bg-gray-50 pt-32 pb-20 text-center">
                 <h1 className="text-3xl font-bold mb-4 text-brand-primary">Seu carrinho está vazio</h1>
-                <Link href="/produtos" className="inline-block bg-brand-primary text-white font-bold px-8 py-4 rounded-xl hover:bg-brand-secondary transition-colors">
+                <Link href="/produtos" className="inline-block bg-brand-red-primary text-white font-bold px-8 py-4 rounded-xl hover:bg-brand-secondary transition-colors">
                     Ir para a Loja
                 </Link>
             </div>

@@ -52,7 +52,7 @@ function AccountDropdown({ mobile = false, onNavigate }: { mobile?: boolean; onN
                 onClick={() => setIsOpen(open => !open)}
                 className={mobile
                     ? 'flex w-full items-center justify-between rounded-lg px-3 py-3 text-gray-800 hover:bg-gray-50'
-                    : 'flex items-center gap-1 rounded-md p-2 text-white transition-colors hover:text-brand-red-primary'}
+                    : 'flex items-center gap-1 rounded-md p-2 text-white transition-colors hover:text-brand-secondary'}
             >
                 <span className={mobile ? 'flex items-center gap-3' : 'flex items-center gap-1'}>
                     <UserRound className="h-5 w-5" />
