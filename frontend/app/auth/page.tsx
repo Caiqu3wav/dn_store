@@ -204,7 +204,7 @@ function Auth() {
               />
               {challengeError && <p role="alert" className="text-sm text-red-700">{challengeError}</p>}
               {challengeMessage && <p role="status" className="text-sm text-green-700">{challengeMessage}</p>}
-              <button type="submit" disabled={isChallengeLoading || code.length !== 6} className="w-full rounded-md bg-brand-red-primary px-4 py-3 font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60">
+              <button type="submit" disabled={isChallengeLoading || code.length !== 6} className="w-full rounded-md bg-brand-red-primary px-4 py-3 font-semibold text-white transition hover:bg-brand-secondary disabled:cursor-not-allowed disabled:opacity-60">
                 {isChallengeLoading ? 'Validando...' : 'Confirmar código'}
               </button>
             </form>

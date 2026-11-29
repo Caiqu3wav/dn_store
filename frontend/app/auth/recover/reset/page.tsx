@@ -178,7 +178,7 @@ function ResetPasswordForm() {
                             <button
                                 type="submit"
                                 disabled={isLoading || !token}
-                                className="w-full rounded-lg bg-brand-red-primary py-3 text-sm font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-50"
+                                className="w-full rounded-lg bg-brand-red-primary py-3 text-sm font-semibold text-white transition hover:bg-brand-secondary disabled:cursor-not-allowed disabled:opacity-50"
                             >
                                 {isLoading ? 'Salvando...' : 'Redefinir senha'}
                             </button>

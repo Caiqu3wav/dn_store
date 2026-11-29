@@ -180,7 +180,7 @@ export default function EventosPage() {
                     href="https://desafionatureza.com.br"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="flex-1 bg-brand-red-primary text-white font-black px-6 py-4 rounded-xl transition-all hover:bg-brand-red-secondary hover:shadow-lg hover:-translate-y-1 text-center text-lg flex items-center justify-center gap-2"
+                    className="flex-1 bg-brand-red-primary text-white font-black px-6 py-4 rounded-xl transition-all hover:bg-brand-secondary hover:shadow-lg hover:-translate-y-1 text-center text-lg flex items-center justify-center gap-2"
                   >
                     Garantir Inscrição
                     <ArrowRight className="w-5 h-5" />

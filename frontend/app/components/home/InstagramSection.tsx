@@ -80,7 +80,7 @@ export default function InstagramSection() {
               href={INSTAGRAM_MTB_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="rounded-md bg-brand-red-primary px-5 py-2.5 text-sm font-semibold text-white transition-all duration-300 hover:bg-[#a80606] hover:shadow-md"
+              className="rounded-md bg-brand-red-primary px-5 py-2.5 text-sm font-semibold text-white transition-all duration-300 hover:bg-brand-secondary hover:shadow-md"
             >
               Seguir
             </a>
@@ -134,7 +134,7 @@ export default function InstagramSection() {
               href={INSTAGRAM_STORE_URL}
               target="_blank"
               rel="noopener noreferrer"
-              className="rounded-md bg-brand-red-primary px-5 py-2.5 text-sm font-semibold text-white transition-all duration-300 hover:bg-[#a80606] hover:shadow-md"
+              className="rounded-md bg-brand-red-primary px-5 py-2.5 text-sm font-semibold text-white transition-all duration-300 hover:bg-brand-secondary hover:shadow-md"
             >
               Seguir
             </a>
