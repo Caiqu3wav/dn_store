@@ -2,6 +2,7 @@ package com.dnstore.backend.service;
 
 import java.net.URI;
 import java.net.URISyntaxException;
+import java.util.List;
 import java.util.regex.Pattern;
 
 /**
@@ -10,14 +11,17 @@ import java.util.regex.Pattern;
  */
 final class ProductImageUrlValidator {
 
-    static final String LOCAL_PREFIX = "/assets/Images/products/";
+    static final List<String> LOCAL_PREFIXES = List.of("/assets/Images/products/", "/assets/products/");
     static final int MAX_LENGTH = 500;
 
+    private static final String LOCAL_PREFIXES_TEXT = String.join(" ou ", LOCAL_PREFIXES);
+
     private static final Pattern LOCAL_PATH = Pattern.compile(
-            "^" + Pattern.quote(LOCAL_PREFIX) + "[\\p{L}\\p{M}\\p{N}._/-]+$");
+            "^(?:" + String.join("|", LOCAL_PREFIXES.stream().map(Pattern::quote).toList())
+                    + ")[\\p{L}\\p{M}\\p{N}._/-]+$");
 
     private static final String LOCAL_PATH_MESSAGE =
-            "Caminho de imagem local inválido. Use um caminho iniciado por " + LOCAL_PREFIX
+            "Caminho de imagem local inválido. Use um caminho iniciado por " + LOCAL_PREFIXES_TEXT
                     + " sem '..', sem barras duplas, sem esquema e sem parâmetros.";
 
     private ProductImageUrlValidator() {
@@ -38,7 +42,7 @@ final class ProductImageUrlValidator {
         } else {
             throw new IllegalArgumentException(
                     "URL de imagem inválida. Use uma URL https ou um caminho local iniciado por "
-                            + LOCAL_PREFIX);
+                            + LOCAL_PREFIXES_TEXT);
         }
     }
 

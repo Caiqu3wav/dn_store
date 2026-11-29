@@ -14,6 +14,9 @@ class ProductImageUrlValidatorTest {
             "/assets/Images/products/camisa.png",
             "/assets/Images/products/Camiseta-DN-Poliamida-Azul-Verde-limão.jpeg",
             "/assets/Images/products/sub/pasta/foto.webp",
+            "/assets/products/camisa.png",
+            "/assets/products/CaCicliCinza.jpeg",
+            "/assets/products/sub/pasta/foto.webp",
             "https://res.cloudinary.com/dn/image/upload/v1/camisa.jpg"
     })
     void validate_acceptsLocalAssetPathsAndHttpsUrls(String url) {
@@ -43,7 +46,14 @@ class ProductImageUrlValidatorTest {
             "/assets/Images/products/",
             "/assets/Images/other/camisa.png",
             "/assets/Images/Products/camisa.png",
-            "/assets/products/camisa.png",
+            "/assets/products/../../secret.png",
+            "/assets/products/..",
+            "/assets/products//camisa.png",
+            "/assets/products/%2e%2e/secret.png",
+            "/assets/products/a b.png",
+            "/assets/products/",
+            "/assets/Products/camisa.png",
+            "/assets/products",
             "/assets/Images/products",
             "assets/Images/products/camisa.png",
             "./assets/Images/products/camisa.png",
@@ -52,7 +62,8 @@ class ProductImageUrlValidatorTest {
     void validate_rejectsInvalidLocalPaths(String url) {
         assertThatThrownBy(() -> ProductImageUrlValidator.validate(url))
                 .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("/assets/Images/products/");
+                .hasMessageContaining("/assets/Images/products/")
+                .hasMessageContaining("/assets/products/");
     }
 
     @ParameterizedTest
@@ -65,6 +76,7 @@ class ProductImageUrlValidatorTest {
             "file:///etc/passwd",
             "/assets/Images/products/x.png?x=javascript:alert(1)",
             "/assets/Images/products/http:x.png",
+            "/assets/products/x.png?x=javascript:alert(1)",
             "https://",
             "https://exa mple.com/a.png"
     })
@@ -74,7 +86,8 @@ class ProductImageUrlValidatorTest {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = { "/assets/Images/products/x.png?v=2", "/assets/Images/products/x.png#frag" })
+    @ValueSource(strings = { "/assets/Images/products/x.png?v=2", "/assets/Images/products/x.png#frag",
+            "/assets/products/x.png?v=2", "/assets/products/x.png#frag" })
     void validate_rejectsQueryAndFragmentInLocalPath(String url) {
         assertThatThrownBy(() -> ProductImageUrlValidator.validate(url))
                 .isInstanceOf(IllegalArgumentException.class);
