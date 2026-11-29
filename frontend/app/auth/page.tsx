@@ -171,7 +171,7 @@ function Auth() {
             <h1 id="mfa-offer-title" className="mb-2 text-center text-2xl font-bold text-gray-900">Proteja seu acesso</h1>
             <p className="mb-6 text-center text-sm text-gray-600">Ative um código por e-mail sempre que entrar. Você também poderá alterar esta opção em Minha conta.</p>
             {mfaOfferError && <p role="alert" className="mb-4 text-sm text-red-700">{mfaOfferError}</p>}
-            <button type="button" onClick={enableMfaAfterSignup} disabled={isSavingMfa} className="w-full rounded-md bg-red-600 px-4 py-3 font-semibold text-white disabled:opacity-60">
+            <button type="button" onClick={enableMfaAfterSignup} disabled={isSavingMfa} className="w-full rounded-md bg-brand-red-primary px-4 py-3 font-semibold text-white disabled:opacity-60">
               {isSavingMfa ? 'Ativando...' : 'Ativar código por e-mail'}
             </button>
             <button type="button" onClick={() => router.push(nextPath)} disabled={isSavingMfa} className="mt-3 w-full px-4 py-3 text-sm font-semibold text-gray-600">
@@ -204,7 +204,7 @@ function Auth() {
               />
               {challengeError && <p role="alert" className="text-sm text-red-700">{challengeError}</p>}
               {challengeMessage && <p role="status" className="text-sm text-green-700">{challengeMessage}</p>}
-              <button type="submit" disabled={isChallengeLoading || code.length !== 6} className="w-full rounded-md bg-red-600 px-4 py-3 font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60">
+              <button type="submit" disabled={isChallengeLoading || code.length !== 6} className="w-full rounded-md bg-brand-red-primary px-4 py-3 font-semibold text-white transition hover:bg-red-700 disabled:cursor-not-allowed disabled:opacity-60">
                 {isChallengeLoading ? 'Validando...' : 'Confirmar código'}
               </button>
             </form>

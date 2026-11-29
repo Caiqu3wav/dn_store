@@ -296,7 +296,7 @@ export const AuthForm = ({
               <span
                 key={label}
                 className={`h-1 flex-1 rounded-full ${
-                  index <= step ? "bg-red-600" : "bg-gray-200"
+                  index <= step ? "bg-brand-red-primary" : "bg-gray-200"
                 }`}
               />
             ))}
@@ -411,7 +411,7 @@ export const AuthForm = ({
                     key={index}
                     className={`h-1 flex-1 rounded ${
                       index < passwordStrength.score
-                        ? "bg-red-600"
+                        ? "bg-brand-red-primary"
                         : "bg-gray-200"
                     }`}
                   />
