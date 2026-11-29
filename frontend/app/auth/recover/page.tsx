@@ -34,7 +34,7 @@ export default function RecoverPasswordPage() {
                         <KeyRound className="h-7 w-7 text-brand-red-primary" aria-hidden="true" />
                     </div>
 
-                    <h1 className="text-2xl font-bold text-[#111111]">Esqueci minha senha</h1>
+                    <h1 className="font-dn text-2xl text-[#111111]">Esqueci minha senha</h1>
 
                     <p aria-live="polite" className="mt-2 text-sm leading-relaxed text-gray-600">
                         {isSent
