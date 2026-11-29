@@ -1,7 +1,7 @@
 'use client';
 
 import { useMemo, useState } from 'react';
-import useSWR from 'swr';
+import useSWR, { useSWRConfig } from 'swr';
 import { Calendar, Edit, Plus, Save, Trash2 } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import {
@@ -97,6 +97,10 @@ export function CalendarTab() {
     const currentYear = new Date().getFullYear();
     const [year, setYear] = useState(currentYear);
     const { data, error, isLoading, mutate } = useSWR<AdminCalendarResponse>(`/admin/events?year=${year}`, fetcher);
+    const { mutate: mutateAny } = useSWRConfig();
+    // Uma gravação pode mover a etapa para outro ano (e mudar a lista de anos e o "próxima etapa" de todos).
+    // O mutate global força a revalidação de todas as chaves em cache, sem cair no dedupe de 10s do admin.
+    const refreshAll = () => mutateAny(key => typeof key === 'string' && key.startsWith('/admin/events'));
 
     const [modal, setModal] = useState(false);
     const [editing, setEditing] = useState<AdminCalendarEvent | null>(null);
@@ -121,7 +125,7 @@ export function CalendarTab() {
 
     const openNew = () => {
         setEditing(null);
-        setForm({ ...EMPTY, date: year === currentYear ? '' : `${year}-01-01` });
+        setForm(EMPTY);
         setFieldErrors({});
         setModal(true);
     };
@@ -156,8 +160,8 @@ export function CalendarTab() {
             setModal(false);
             // Se a data caiu em outro ano, mostra esse ano para a etapa não "sumir" da lista.
             const savedYear = Number(form.date.slice(0, 4));
+            await refreshAll();
             if (savedYear !== year) setYear(savedYear);
-            else void mutate();
         } catch (err) {
             const apiErrors = (err as { response?: { data?: { errors?: Record<string, string>; message?: string } } })
                 .response?.data;
@@ -183,7 +187,7 @@ export function CalendarTab() {
         try {
             await eventService.deleteCalendarEvent(event.id);
             toast.success('Etapa excluída.');
-            void mutate();
+            await refreshAll();
         } catch {
             toast.error('Erro ao excluir etapa.');
         }
@@ -233,7 +237,7 @@ export function CalendarTab() {
                             <Thead>
                                 <tr>
                                     <Th>Etapa</Th>
-                                    <Th>Data</Th>
+                                    <Th className="hidden sm:table-cell">Data</Th>
                                     <Th className="hidden sm:table-cell">Local</Th>
                                     <Th>Status</Th>
                                     <Th className="text-right">Ações</Th>
@@ -247,8 +251,11 @@ export function CalendarTab() {
                                             <Td className="font-medium">
                                                 {event.stageNumber && <span className="mr-2 text-adm-ink-subtle">#{event.stageNumber}</span>}
                                                 {event.name}
+                                                <span className="mt-0.5 block text-xs font-normal text-adm-ink-muted sm:hidden">
+                                                    {formatDate(event.date)} · {event.location || 'Local a definir'}
+                                                </span>
                                             </Td>
-                                            <Td className="whitespace-nowrap">{formatDate(event.date)}</Td>
+                                            <Td className="hidden whitespace-nowrap sm:table-cell">{formatDate(event.date)}</Td>
                                             <Td className="hidden sm:table-cell">
                                                 {event.location || <span className="text-adm-ink-subtle">Local a definir</span>}
                                             </Td>
@@ -258,7 +265,7 @@ export function CalendarTab() {
                                                     {!event.published && <Badge tone="warning">Rascunho</Badge>}
                                                 </div>
                                             </Td>
-                                            <Td>
+                                            <Td className="px-2 sm:px-4">
                                                 <div className="flex justify-end gap-1">
                                                     <IconButton label={`Editar ${event.name}`} onClick={() => openEdit(event)}>
                                                         <Edit className="h-4 w-4" aria-hidden="true" />
