@@ -63,6 +63,10 @@ class AdminRoutesSecurityTest {
             {"POST", "/api/events"},
             {"PUT", "/api/events/123"},
             {"DELETE", "/api/events/123"},
+            {"GET", "/api/admin/events"},
+            {"POST", "/api/admin/events"},
+            {"PUT", "/api/admin/events/123"},
+            {"DELETE", "/api/admin/events/123"},
             {"GET", "/api/orders/all"},
             {"PUT", "/api/orders/123/status"},
             {"POST", "/api/orders/123/confirm-payment"},
@@ -81,6 +85,8 @@ class AdminRoutesSecurityTest {
             {"GET", "/api/categories"},
             {"GET", "/api/events"},
             {"GET", "/api/events/123"},
+            {"GET", "/api/events/calendar"},
+            {"GET", "/api/events/next"},
             {"GET", "/api/integrations/melhor-envio/callback"},
     };
 
