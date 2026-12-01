@@ -11,6 +11,7 @@ import Link from 'next/link';
 import { useAuth } from '../context/AuthContext';
 import api from '@/lib/axios';
 import { getApiErrorCode, getApiErrorMessage } from '@/utils/apiError';
+import { PENDING_ORDER_STORAGE_KEY, decidePendingOrderAction } from '@/utils/pendingCheckoutOrder';
 import { requestShippingQuotes } from './shippingQuote';
 import { accountService } from '@/services/accountService';
 import type { Address } from '@/services/accountService';
@@ -62,6 +63,7 @@ export default function CheckoutPage() {
     const [paymentResult, setPaymentResult] = useState<PaymentResult | null>(null);
     const [confirmedItems, setConfirmedItems] = useState(items);
     const [confirmedTotal, setConfirmedTotal] = useState(total);
+    const [previousOrderId, setPreviousOrderId] = useState('');
 
     useEffect(() => {
         if (!authLoading && !user) {
@@ -97,14 +99,29 @@ export default function CheckoutPage() {
 
     useEffect(() => {
         if (authLoading || !user) return;
-        const savedOrderId = sessionStorage.getItem('dn-store-payment-order');
-        if (!savedOrderId) return;
+        const savedOrderId = sessionStorage.getItem(PENDING_ORDER_STORAGE_KEY);
+        const action = decidePendingOrderAction({
+            savedOrderId,
+            cartItemCount: items.length,
+            hasActiveOrder: Boolean(orderId),
+        });
+        if (!savedOrderId || action === 'none') return;
+
+        if (action === 'discard') {
+            // Carrinho com itens = compra nova. O pedido antigo segue no backend até pagar ou expirar.
+            sessionStorage.removeItem(PENDING_ORDER_STORAGE_KEY);
+            api.get(`/payment/order/${savedOrderId}`)
+                .then(({ data }) => {
+                    if (data.status === 'PENDING') setPreviousOrderId(savedOrderId);
+                })
+                .catch(() => {});
+            return;
+        }
 
         api.get(`/payment/order/${savedOrderId}`)
             .then(({ data }) => {
                 setOrderId(savedOrderId);
                 setPaymentResult(data as PaymentResult);
-                if (items.length > 0) setConfirmedItems(items);
                 setConfirmedTotal(data.amount ?? total);
                 setStep(3);
             })
@@ -112,7 +129,7 @@ export default function CheckoutPage() {
                 setOrderId(savedOrderId);
                 setStep(2);
             });
-    }, [authLoading, items, total, user]);
+    }, [authLoading, items, orderId, total, user]);
 
     if (authLoading || !user) {
         return (
@@ -173,7 +190,7 @@ export default function CheckoutPage() {
                 });
                 currentOrderId = orderRes.data.id as string;
                 setOrderId(currentOrderId);
-                sessionStorage.setItem('dn-store-payment-order', currentOrderId);
+                sessionStorage.setItem(PENDING_ORDER_STORAGE_KEY, currentOrderId);
             }
 
             const paymentRes = await api.post('/payment/init', {
@@ -244,6 +261,17 @@ export default function CheckoutPage() {
                 <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
                     {/* Steps */}
                     <div className="lg:col-span-2 bg-white rounded-2xl border border-gray-100 shadow-sm p-6 md:p-8">
+                        {step === 1 && previousOrderId && (
+                            <div role="status" className="mb-6 rounded-xl border border-amber-200 bg-amber-50 p-4 text-sm text-amber-900">
+                                <p className="font-semibold">Você tem um pedido anterior aguardando pagamento.</p>
+                                <p className="mt-1">
+                                    Este é um novo checkout, só com os itens atuais do carrinho. O pedido anterior
+                                    (#{previousOrderId.slice(0, 8)}) continua reservado e será cancelado automaticamente
+                                    se não for pago a tempo. Acompanhe em{' '}
+                                    <Link href="/conta#pedidos" className="font-semibold underline">Pedidos e compras</Link>.
+                                </p>
+                            </div>
+                        )}
                         {step === 1 && (
                             <StepDelivery
                                 items={items}
