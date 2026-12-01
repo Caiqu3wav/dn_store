@@ -123,10 +123,12 @@ export function Footer() {
                             </li>
 
                             <li>
-                                <span className="flex items-center justify-between gap-2 text-gray-500" aria-disabled="true">
-                                    <span>Rastreie seu Pedido</span>
-                                    <span className="shrink-0 text-xs">Indisponível</span>
-                                </span>
+                                <Link
+                                    href="/conta#pedidos"
+                                    className="hover:text-brand-secondary transition-colors"
+                                >
+                                    Rastreie seu Pedido
+                                </Link>
                             </li>
 
                             <li>
@@ -203,13 +205,9 @@ export function Footer() {
                             className="h-auto w-16 object-contain opacity-80 transition hover:opacity-100 sm:w-20"
                         />
 
-                        <Image
-                            src="/assets/pagamentos/mercadopago.svg"
-                            alt="Mercado Pago"
-                            width={70}
-                            height={42}
-                            className="h-auto w-14 object-contain opacity-80 transition hover:opacity-100 sm:w-[70px]"
-                        />
+                        <span className="rounded-md border border-gray-700 bg-gray-900/80 px-3 py-1.5 text-xs font-semibold tracking-wide text-gray-300">
+                            Boleto Bancário
+                        </span>
 
                     </div>
                 </div>

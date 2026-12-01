@@ -18,6 +18,7 @@ import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -43,6 +44,9 @@ public class OrderManualPaymentService {
     private final PaymentRepository paymentRepository;
     private final FinancialBlockRepository financialBlockRepository;
     private final OrderStatusAuditRepository auditRepository;
+
+    @Autowired(required = false)
+    private OrderTrackingService orderTrackingService;
 
     public record AuditEntry(
             UUID id,
@@ -100,6 +104,11 @@ public class OrderManualPaymentService {
         audit.setReason(justification);
         audit.setCreatedAt(LocalDateTime.now());
         auditRepository.save(audit);
+
+        if (orderTrackingService != null) {
+            orderTrackingService.recordStatusChange(
+                    saved, OrderStatus.valueOf(previousStatus), OrderStatus.PAID, actor.getEmail());
+        }
 
         log.warn("order.manual_payment_confirmed orderId={} adminId={} from={} to={}",
                 orderId, actor.getId(), previousStatus, OrderStatus.PAID.name());

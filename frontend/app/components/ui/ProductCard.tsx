@@ -138,7 +138,7 @@ export function ProductCard({ product }: ProductCardProps) {
 
         <div className="mt-auto flex items-center justify-between gap-3 pt-3 border-t border-gray-50">
           <div className="flex flex-col">
-            {product.promotionalPrice ? (
+            {product.promotionalPrice != null && product.promotionalPrice > 0 && product.promotionalPrice < product.price ? (
               <>
                 <span className="text-xs line-through text-gray-400">R$ {product.price.toFixed(2).replace(".", ",")}</span>
                 <span className="text-lg font-black text-green-600">

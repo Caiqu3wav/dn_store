@@ -11,6 +11,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -24,8 +25,14 @@ public class PaymentExpirationService {
     private final OrderInventoryService orderInventoryService;
     private final PaymentGateway gateway;
 
+    @Autowired(required = false)
+    private OrderTrackingService orderTrackingService;
+
     @Value("${payment.order-expiration-minutes:60}")
-    private long orderExpirationMinutes;
+    private long orderExpirationMinutes = 60L;
+
+    @Value("${payment.boleto-expiration-minutes:5760}")
+    private long boletoExpirationMinutes = 5760L;
 
     @Transactional
     public void expireIfDue(UUID orderId) {
@@ -36,6 +43,11 @@ public class PaymentExpirationService {
         }
 
         List<Payment> attempts = paymentRepository.findByOrderIdForUpdate(orderId);
+        long effectiveExpirationMinutes = resolveExpirationMinutes(attempts);
+        if (effectiveExpirationMinutes > orderExpirationMinutes
+                && order.getCreatedAt().isAfter(LocalDateTime.now().minusMinutes(effectiveExpirationMinutes))) {
+            return;
+        }
         for (Payment payment : attempts) {
             if (!reconcileAndCancelIfNeeded(payment, order)) {
                 return;
@@ -45,8 +57,20 @@ public class PaymentExpirationService {
         if (!order.isStockReleased()) {
             orderInventoryService.releaseReservedStock(order);
         }
+        String previousStatus = order.getStatus();
         order.setStatus(OrderStatus.EXPIRED.name());
-        orderRepository.save(order);
+        Order savedOrder = orderRepository.save(order);
+        if (orderTrackingService != null) {
+            orderTrackingService.recordStatusChange(
+                    savedOrder, OrderStatus.valueOf(previousStatus), OrderStatus.EXPIRED, "SYSTEM_EXPIRATION");
+        }
+    }
+
+    private long resolveExpirationMinutes(List<Payment> attempts) {
+        boolean hasOpenBoleto = attempts.stream().anyMatch(payment ->
+                "BOLETO".equalsIgnoreCase(payment.getPaymentMethod())
+                        && !PaymentStatus.FAILED.name().equals(payment.getStatus()));
+        return hasOpenBoleto ? Math.max(orderExpirationMinutes, boletoExpirationMinutes) : orderExpirationMinutes;
     }
 
     private boolean reconcileAndCancelIfNeeded(Payment payment, Order order) {
@@ -89,8 +113,13 @@ public class PaymentExpirationService {
                 payment.setProviderCustomerId(current.customerId());
             }
             paymentRepository.save(payment);
+            String previousStatus = order.getStatus();
             order.setStatus(OrderStatus.PAYMENT_REVIEW.name());
-            orderRepository.save(order);
+            Order savedOrder = orderRepository.save(order);
+            if (orderTrackingService != null) {
+                orderTrackingService.recordStatusChange(
+                        savedOrder, OrderStatus.valueOf(previousStatus), OrderStatus.PAYMENT_REVIEW, "SYSTEM_EXPIRATION");
+            }
             return false;
         }
 

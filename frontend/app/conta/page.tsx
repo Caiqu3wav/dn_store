@@ -2,15 +2,17 @@
 
 import { FormEvent, useEffect, useState } from 'react';
 import Link from 'next/link';
-import { MapPin } from 'lucide-react';
+import { ChevronRight, MapPin, Package, Truck } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
-import { accountService, Address } from '@/services/accountService';
+import { accountService, Address, CustomerOrderSummary } from '@/services/accountService';
 import { authService } from '@/services/authService';
 import { getApiErrorMessage } from '@/utils/apiError';
 import { formatCep, formatPhone } from '@/utils/authFormatters';
-import { orderStatusLabel } from '@/utils/orderStatus';
+import { orderProcessSummary, orderStatusLabel, orderStatusLightBadgeStyle } from '@/utils/orderStatus';
+import { getProductImageUrl } from '@/utils/productImage';
 
-type Order = { id: string; status: string; total: number; createdAt: string };
+const formatBrl = (value: number) =>
+  new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(value ?? 0);
 
 const cardClass = 'scroll-mt-28 rounded-2xl bg-white p-6 shadow-sm ring-1 ring-gray-200/70';
 const cardTitleClass = 'mb-5 text-xl font-bold';
@@ -33,7 +35,7 @@ export default function AccountPage() {
   const { user, loading: authLoading } = useAuth();
   const [profile, setProfile] = useState({ name: '', phone: '' });
   const [addresses, setAddresses] = useState<Address[]>([]);
-  const [orders, setOrders] = useState<Order[]>([]);
+  const [orders, setOrders] = useState<CustomerOrderSummary[]>([]);
   const [address, setAddress] = useState(emptyAddress);
   const [showAddress, setShowAddress] = useState(false);
   const [message, setMessage] = useState('');
@@ -251,8 +253,108 @@ export default function AccountPage() {
               </form>
             </section>
             <section id="pedidos" className={cardClass}>
-              <h2 className={cardTitleClass}>Pedidos e compras</h2>
-              {orders.length === 0 ? <p className="rounded-xl border border-dashed border-gray-300 p-5 text-center text-sm text-gray-500">Você ainda não possui compras.</p> : <div className="space-y-3">{orders.map(order => <div key={order.id} className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-gray-200 p-4"><span className="font-semibold">Pedido #{order.id.slice(0, 8)}<br /><small className="font-normal text-gray-500">{new Date(order.createdAt).toLocaleDateString('pt-BR')}</small></span><span className="rounded-full bg-red-50 px-3 py-1 text-sm font-semibold text-brand-red-primary">{orderStatusLabel(order.status)}</span><span className="font-bold">R$ {Number(order.total).toFixed(2).replace('.', ',')}</span></div>)}</div>}
+              <div className="mb-5 flex flex-wrap items-center justify-between gap-2">
+                <div>
+                  <h2 className="text-xl font-bold">Pedidos e compras</h2>
+                  <p className="text-sm text-gray-500">Acompanhe o preparo, envio, código de rastreio e detalhes da compra.</p>
+                </div>
+                {orders.length > 0 && (
+                  <span className="text-xs font-semibold text-gray-500">{orders.length} {orders.length === 1 ? 'pedido' : 'pedidos'}</span>
+                )}
+              </div>
+              {orders.length === 0 ? (
+                <p className="rounded-xl border border-dashed border-gray-300 p-5 text-center text-sm text-gray-500">
+                  Você ainda não possui compras.
+                </p>
+              ) : (
+                <div className="space-y-4">
+                  {orders.map(order => {
+                    const previewNames = order.itemsPreview
+                      .map(item => `${item.quantity}x ${item.productName}`)
+                      .join(', ');
+                    return (
+                      <article
+                        key={order.id}
+                        className="rounded-xl border border-gray-200 p-4 transition hover:border-gray-300 hover:shadow-xs"
+                      >
+                        <div className="flex flex-wrap items-start justify-between gap-3 border-b border-gray-100 pb-3">
+                          <div>
+                            <div className="flex flex-wrap items-center gap-2">
+                              <span className="font-bold text-gray-900">Pedido #{order.id.slice(0, 8)}</span>
+                              <span className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${orderStatusLightBadgeStyle(order.status)}`}>
+                                {orderStatusLabel(order.status)}
+                              </span>
+                            </div>
+                            <p className="mt-0.5 text-xs text-gray-500">
+                              Realizado em {new Date(order.createdAt).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}
+                              {order.itemCount > 0 && ` · ${order.itemCount} ${order.itemCount === 1 ? 'item' : 'itens'}`}
+                            </p>
+                          </div>
+                          <div className="text-right">
+                            <span className="block text-xs text-gray-500">Total</span>
+                            <span className="text-base font-bold text-gray-900 tabular-nums">{formatBrl(Number(order.total))}</span>
+                          </div>
+                        </div>
+
+                        <div className="mt-3 flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+                          <div className="flex min-w-0 items-center gap-3">
+                            <div className="flex -space-x-2 shrink-0">
+                              {order.itemsPreview.slice(0, 3).map((item) => {
+                                const img = item.imageUrl || getProductImageUrl(item.productName);
+                                return img ? (
+                                  <div
+                                    key={item.id}
+                                    className="h-12 w-12 rounded-lg border-2 border-white bg-gray-100 bg-cover bg-center shadow-xs"
+                                    style={{ backgroundImage: `url(${img})` }}
+                                    title={item.productName}
+                                  />
+                                ) : (
+                                  <div
+                                    key={item.id}
+                                    className="flex h-12 w-12 items-center justify-center rounded-lg border-2 border-white bg-gray-100 text-gray-400"
+                                  >
+                                    <Package className="h-5 w-5" aria-hidden />
+                                  </div>
+                                );
+                              })}
+                            </div>
+                            <div className="min-w-0 space-y-1">
+                              {previewNames && (
+                                <p className="truncate text-sm font-medium text-gray-800">{previewNames}</p>
+                              )}
+                              <p className="text-xs text-gray-600">{orderProcessSummary(order.status)}</p>
+                              {(order.shippingType || order.trackingCode) && (
+                                <p className="flex flex-wrap items-center gap-2 text-xs text-gray-500">
+                                  <span className="inline-flex items-center gap-1">
+                                    <Truck className="h-3.5 w-3.5 text-brand-red-primary" aria-hidden />
+                                    {order.carrierName || order.shippingType || 'Entrega'}
+                                    {order.shippingDeadlineDays ? ` (${order.shippingDeadlineDays} dias úteis)` : ''}
+                                  </span>
+                                  {order.trackingCode && (
+                                    <span className="rounded bg-gray-100 px-2 py-0.5 font-mono font-semibold text-gray-800">
+                                      Rastreio: {order.trackingCode}
+                                    </span>
+                                  )}
+                                </p>
+                              )}
+                            </div>
+                          </div>
+
+                          <div className="flex shrink-0 items-center gap-2">
+                            <Link
+                              href={`/conta/pedidos/${order.id}`}
+                              className="inline-flex items-center gap-1 rounded-lg bg-brand-red-primary px-4 py-2 text-sm font-semibold text-white transition hover:bg-brand-secondary"
+                            >
+                              Detalhes e rastreio
+                              <ChevronRight className="h-4 w-4" aria-hidden />
+                            </Link>
+                          </div>
+                        </div>
+                      </article>
+                    );
+                  })}
+                </div>
+              )}
             </section>
           </div>
         </div>

@@ -43,6 +43,22 @@ class PaymentExpirationServiceTest {
     @BeforeEach
     void setUp() {
         ReflectionTestUtils.setField(service, "orderExpirationMinutes", 60L);
+        ReflectionTestUtils.setField(service, "boletoExpirationMinutes", 5760L);
+    }
+
+    @Test
+    void expireIfDue_openBoletoWithinExtendedWindow_shouldNotExpire() {
+        Order order = order("PENDING_PAYMENT", LocalDateTime.now().minusHours(20));
+        Payment boleto = payment(order, "PENDING", "charge-boleto");
+        boleto.setPaymentMethod("BOLETO");
+        when(orderRepository.findByIdForUpdate(order.getId())).thenReturn(Optional.of(order));
+        when(paymentRepository.findByOrderIdForUpdate(order.getId())).thenReturn(List.of(boleto));
+
+        service.expireIfDue(order.getId());
+
+        assertThat(order.getStatus()).isEqualTo("PENDING_PAYMENT");
+        verify(orderInventoryService, never()).releaseReservedStock(any());
+        verify(orderRepository, never()).save(any());
     }
 
     @Test

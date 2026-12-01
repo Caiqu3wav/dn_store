@@ -6,10 +6,12 @@ import com.dnstore.backend.model.CartItem;
 import com.dnstore.backend.model.Coupon;
 import com.dnstore.backend.model.Order;
 import com.dnstore.backend.model.OrderItem;
+import com.dnstore.backend.model.OrderStatusAudit;
 import com.dnstore.backend.model.PhysicalProduct;
 import com.dnstore.backend.model.ProductVariant;
 import com.dnstore.backend.model.ShippingQuoteOptionEntity;
 import com.dnstore.backend.model.User;
+import com.dnstore.backend.model.enums.OrderStatus;
 import com.dnstore.backend.config.MelhorEnvioProperties;
 import com.dnstore.backend.exception.ConflictException;
 import com.dnstore.backend.exception.StaleShippingQuoteException;
@@ -18,6 +20,7 @@ import com.dnstore.backend.repository.AddressRepository;
 import com.dnstore.backend.repository.CartRepository;
 import com.dnstore.backend.repository.CouponRepository;
 import com.dnstore.backend.repository.OrderRepository;
+import com.dnstore.backend.repository.OrderStatusAuditRepository;
 import com.dnstore.backend.repository.PaymentRepository;
 import com.dnstore.backend.repository.FinancialBlockRepository;
 import com.dnstore.backend.repository.ProductVariantRepository;
@@ -68,6 +71,12 @@ public class OrderService {
     private final ShippingQuoteOptionRepository shippingQuoteOptionRepository;
     private final MelhorEnvioProperties melhorEnvioProperties;
     private final StockLedger stockLedger;
+
+    @Autowired(required = false)
+    private OrderStatusAuditRepository orderStatusAuditRepository;
+
+    @Autowired(required = false)
+    private OrderTrackingService orderTrackingService;
 
     @Value("${shipping.gateway:simulated}")
     private String shippingGateway;
@@ -281,7 +290,7 @@ public class OrderService {
                                 + " (" + variant.getSize() + ")");
             }
 
-            BigDecimal unitPrice = cartItem.getProductVariant().getProduct().getPrice();
+            BigDecimal unitPrice = variant.getProduct().getEffectivePrice();
             productTotal = productTotal.add(unitPrice.multiply(BigDecimal.valueOf(cartItem.getQuantity())));
         }
 
@@ -342,11 +351,17 @@ public class OrderService {
         }
 
         List<OrderItem> orderItems = cart.getItems().stream()
-                .map(cartItem -> new OrderItem(
-                        order,
-                        cartItem.getProductVariant(),
-                        cartItem.getQuantity(),
-                        cartItem.getProductVariant().getProduct().getPrice()))
+                .map(cartItem -> {
+                    ProductVariant locked = lockedVariants.get(cartItem.getProductVariant().getId());
+                    BigDecimal effectivePrice = locked != null && locked.getProduct() != null
+                            ? locked.getProduct().getEffectivePrice()
+                            : cartItem.getProductVariant().getProduct().getEffectivePrice();
+                    return new OrderItem(
+                            order,
+                            cartItem.getProductVariant(),
+                            cartItem.getQuantity(),
+                            effectivePrice);
+                })
                 .collect(Collectors.toList());
 
         order.setItems(orderItems);
@@ -367,6 +382,9 @@ public class OrderService {
         Order savedOrder = orderRepository.save(order);
         // A baixa (setStock) acontece acima; o livro registra logo após o save, na mesma transação.
         stockLedger.recordSale(savedOrder);
+        if (orderTrackingService != null) {
+            orderTrackingService.recordOrderCreated(savedOrder);
+        }
         log.info("order.checkout_complete orderId={} userId={} total={} shipping={}",
                 savedOrder.getId(), user.getId(), savedOrder.getTotal(), savedOrder.getShippingCost());
 
@@ -405,7 +423,7 @@ public class OrderService {
                     BigDecimal.valueOf(product.getWidth()),
                     BigDecimal.valueOf(product.getHeight()),
                     BigDecimal.valueOf(product.getDepth()),
-                    product.getPrice(),
+                    product.getEffectivePrice(),
                     item.getQuantity());
         }).toList();
     }
@@ -520,6 +538,11 @@ public class OrderService {
 
     @Transactional
     public java.util.Optional<Order> updateStatus(UUID id, String status) {
+        return updateStatus(id, status, null, null);
+    }
+
+    @Transactional
+    public java.util.Optional<Order> updateStatus(UUID id, String status, User actor, String reason) {
         if (!VALID_STATUSES.contains(status)) {
             log.warn("order.invalid_status status={}", status);
             throw new IllegalArgumentException("Status inválido: " + status);
@@ -534,16 +557,23 @@ public class OrderService {
             return java.util.Optional.empty();
         }
         Order order = found.get();
-        if (order.isStockReleased()
-                && ("PROCESSING".equals(status) || "SHIPPED".equals(status) || "DELIVERED".equals(status))) {
+        OrderStatus currentStatus = OrderStatus.valueOf(order.getStatus());
+        OrderStatus targetStatus = OrderStatus.valueOf(status);
+
+        if (order.isStockReleased() && targetStatus.isLogisticsStatus()) {
             // Pedido cancelado/expirado já devolveu estoque (e cupom): não pode seguir para a logística.
             throw new ConflictException(
                     "O estoque deste pedido já foi devolvido (cancelado ou expirado); ele não pode seguir para envio.");
         }
         if (financialBlockRepository != null
-                && ("PROCESSING".equals(status) || "SHIPPED".equals(status) || "DELIVERED".equals(status))
+                && targetStatus.isLogisticsStatus()
                 && financialBlockRepository.existsByOrder_IdAndActiveTrue(id)) {
             throw new ConflictException("O pedido possui um bloqueio financeiro ativo e requer reconciliação.");
+        }
+        if (!currentStatus.canAdminTransitionTo(targetStatus)) {
+            throw new ConflictException(
+                    "Transição de status inválida: não é possível alterar de "
+                            + currentStatus.name() + " para " + targetStatus.name() + ".");
         }
         if ("CANCELLED".equals(status)
                 && ("PENDING_PAYMENT".equals(order.getStatus())
@@ -556,11 +586,43 @@ public class OrderService {
             }
             orderInventoryService.releaseReservedStock(order);
         }
-        log.info("order.status_changed orderId={} from={} to={}", 
-            id, order.getStatus(), status);
+        log.info("order.status_changed orderId={} from={} to={}",
+                id, order.getStatus(), status);
 
+        String previousStatus = order.getStatus();
         order.setStatus(status);
+        if (targetStatus == OrderStatus.SHIPPED && order.getShippedAt() == null) {
+            order.setShippedAt(LocalDateTime.now());
+        }
+        if (targetStatus == OrderStatus.DELIVERED && order.getDeliveredAt() == null) {
+            order.setDeliveredAt(LocalDateTime.now());
+        }
 
-        return java.util.Optional.of(orderRepository.save(order));
+        Order saved = orderRepository.save(order);
+
+        if (currentStatus != targetStatus) {
+            if (orderStatusAuditRepository != null && actor != null) {
+                OrderStatusAudit audit = new OrderStatusAudit();
+                audit.setOrder(saved);
+                audit.setActor(actor);
+                audit.setChangeType(OrderStatusAudit.STATUS_CHANGE);
+                audit.setPreviousStatus(previousStatus);
+                audit.setNewStatus(status);
+                String normalizedReason = reason != null && !reason.isBlank()
+                        ? reason.trim()
+                        : "Alteração de status no painel administrativo.";
+                audit.setReason(normalizedReason.length() > 500
+                        ? normalizedReason.substring(0, 500)
+                        : normalizedReason);
+                audit.setCreatedAt(LocalDateTime.now());
+                orderStatusAuditRepository.save(audit);
+            }
+            if (orderTrackingService != null) {
+                orderTrackingService.recordStatusChange(
+                        saved, currentStatus, targetStatus, actor != null ? actor.getEmail() : null);
+            }
+        }
+
+        return java.util.Optional.of(saved);
     }
 }

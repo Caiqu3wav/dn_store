@@ -43,6 +43,12 @@ export interface AdminOrder {
     total?: number;
     shippingCost?: number;
     shippingType?: string;
+    shippingDeadlineDays?: number | null;
+    carrierName?: string | null;
+    trackingCode?: string | null;
+    trackingUrl?: string | null;
+    shippedAt?: string | null;
+    deliveredAt?: string | null;
     createdAt?: string;
     discountAmount?: number;
     /** Pagamento confirmado manualmente por um admin (não pelo Asaas). */
@@ -124,6 +130,35 @@ export const adminService = {
     /** Confirmação manual de pagamento: exige justificativa e fica registrada com o admin responsável. */
     confirmPaymentManually: async (id: string, reason: string): Promise<AdminOrder> => {
         const response = await api.post(`/orders/${id}/confirm-payment`, { reason });
+        return response.data;
+    },
+
+    updateOrderTracking: async (
+        id: string,
+        payload: {
+            trackingCode?: string;
+            carrierName?: string;
+            trackingUrl?: string;
+            note?: string;
+            markAsShipped?: boolean;
+        }
+    ): Promise<AdminOrder> => {
+        const response = await api.put(`/orders/${id}/tracking`, payload);
+        return response.data;
+    },
+
+    addOrderTrackingEvent: async (
+        id: string,
+        payload: { title: string; description?: string; location?: string }
+    ): Promise<{
+        id: string | null;
+        status: string;
+        title: string;
+        description: string | null;
+        location: string | null;
+        occurredAt: string;
+    }> => {
+        const response = await api.post(`/orders/${id}/tracking-events`, payload);
         return response.data;
     }
 };

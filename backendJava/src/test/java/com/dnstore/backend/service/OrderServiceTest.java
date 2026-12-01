@@ -582,6 +582,61 @@ class OrderServiceTest {
                 verify(orderRepository, never()).save(order);
         }
 
+        @Test
+        void checkout_withPromotionalPrice_shouldChargeEffectivePromotionalPrice() {
+                physicalProduct().setPromotionalPrice(new BigDecimal("75.00"));
+                UUID shippingOptionId = orderService.quoteShipping(user, address.getZipCode()).get(0).id();
+
+                Order order = orderService.checkout(user, null, shippingOptionId, null, address.getId());
+
+                // 2 x 75,00 + 10,00 frete
+                assertThat(order.getTotal()).isEqualByComparingTo("160.00");
+                assertThat(order.getItems().get(0).getPrice()).isEqualByComparingTo("75.00");
+        }
+
+        @Test
+        void updateStatus_unpaidOrderCannotMoveDirectlyToLogistics() {
+                Order order = new Order();
+                order.setId(UUID.randomUUID());
+                order.setStatus("PENDING_PAYMENT");
+                when(orderRepository.findByIdForUpdate(order.getId())).thenReturn(Optional.of(order));
+
+                assertThatThrownBy(() -> orderService.updateStatus(order.getId(), "PROCESSING"))
+                                .isInstanceOf(ConflictException.class)
+                                .hasMessageContaining("Transição de status inválida");
+
+                assertThat(order.getStatus()).isEqualTo("PENDING_PAYMENT");
+                verify(orderRepository, never()).save(order);
+        }
+
+        @Test
+        void updateStatus_paidOrderCanProgressToProcessingAndShipped() {
+                Order order = new Order();
+                order.setId(UUID.randomUUID());
+                order.setStatus("PAID");
+                when(orderRepository.findByIdForUpdate(order.getId())).thenReturn(Optional.of(order));
+                when(orderRepository.save(order)).thenReturn(order);
+
+                orderService.updateStatus(order.getId(), "PROCESSING");
+                assertThat(order.getStatus()).isEqualTo("PROCESSING");
+
+                orderService.updateStatus(order.getId(), "SHIPPED");
+                assertThat(order.getStatus()).isEqualTo("SHIPPED");
+                assertThat(order.getShippedAt()).isNotNull();
+        }
+
+        @Test
+        void updateStatus_paidOrderCannotBeCancelledDirectlyWithoutRefund() {
+                Order order = new Order();
+                order.setId(UUID.randomUUID());
+                order.setStatus("PAID");
+                when(orderRepository.findByIdForUpdate(order.getId())).thenReturn(Optional.of(order));
+
+                assertThatThrownBy(() -> orderService.updateStatus(order.getId(), "CANCELLED"))
+                                .isInstanceOf(ConflictException.class)
+                                .hasMessageContaining("Transição de status inválida");
+        }
+
         private PhysicalProduct physicalProduct() {
                 return (PhysicalProduct) variant.getProduct();
         }

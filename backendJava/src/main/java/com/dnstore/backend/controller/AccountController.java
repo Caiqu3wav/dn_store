@@ -1,14 +1,15 @@
 package com.dnstore.backend.controller;
 
+import com.dnstore.backend.dto.CustomerOrderDtos.CustomerOrderDetail;
+import com.dnstore.backend.dto.CustomerOrderDtos.CustomerOrderSummary;
 import com.dnstore.backend.model.Address;
-import com.dnstore.backend.model.Order;
 import com.dnstore.backend.model.User;
 import com.dnstore.backend.exception.ResourceNotFoundException;
 import com.dnstore.backend.model.enums.Role;
 import com.dnstore.backend.repository.AddressRepository;
 import com.dnstore.backend.repository.UserRepository;
 import com.dnstore.backend.service.AddressService;
-import com.dnstore.backend.service.OrderService;
+import com.dnstore.backend.service.CustomerOrderService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -26,7 +27,7 @@ public class AccountController {
     private final UserRepository userRepository;
     private final AddressRepository addressRepository;
     private final AddressService addressService;
-    private final OrderService orderService;
+    private final CustomerOrderService customerOrderService;
 
     @GetMapping("/me")
     public ResponseEntity<AccountProfileResponse> me(@AuthenticationPrincipal User user) {
@@ -84,8 +85,15 @@ public class AccountController {
     }
 
     @GetMapping("/orders")
-    public ResponseEntity<List<Order>> orders(@AuthenticationPrincipal User user) {
-        return ResponseEntity.ok(orderService.findByUser(user.getId()));
+    public ResponseEntity<List<CustomerOrderSummary>> orders(@AuthenticationPrincipal User user) {
+        return ResponseEntity.ok(customerOrderService.listForCustomer(user.getId()));
+    }
+
+    @GetMapping("/orders/{id}")
+    public ResponseEntity<CustomerOrderDetail> orderDetail(
+            @AuthenticationPrincipal User user,
+            @PathVariable UUID id) {
+        return ResponseEntity.ok(customerOrderService.detailForCustomer(id, user.getId()));
     }
 
     public static class AddressResponse {

@@ -67,6 +67,24 @@ public class Order {
     @Column(name = "manual_payment_confirmed", nullable = false)
     private boolean manualPaymentConfirmed;
 
+    @Column(name = "tracking_code", length = 100)
+    private String trackingCode;
+
+    @Column(name = "carrier_name", length = 100)
+    private String carrierName;
+
+    @Column(name = "tracking_url", length = 500)
+    private String trackingUrl;
+
+    @Column(name = "tracking_updated_at")
+    private LocalDateTime trackingUpdatedAt;
+
+    @Column(name = "shipped_at")
+    private LocalDateTime shippedAt;
+
+    @Column(name = "delivered_at")
+    private LocalDateTime deliveredAt;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "user_id", nullable = false)
     private User user;

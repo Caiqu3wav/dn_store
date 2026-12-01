@@ -74,6 +74,20 @@ public abstract class Product {
     private List<ProductVariant> variants = new ArrayList<>();
 
     /**
+     * Retorna o preço efetivo cobrado pelo produto (preço promocional válido, quando menor que o preço cheio).
+     */
+    @com.fasterxml.jackson.annotation.JsonIgnore
+    public BigDecimal getEffectivePrice() {
+        if (promotionalPrice != null
+                && promotionalPrice.compareTo(BigDecimal.ZERO) > 0
+                && price != null
+                && promotionalPrice.compareTo(price) < 0) {
+            return promotionalPrice;
+        }
+        return price;
+    }
+
+    /**
      * Método abstrato que força as subclasses a definir como calcular o peso para
      * frete.
      * Isso demonstra Polimorfismo: cada tipo de produto se comporta de um jeito.

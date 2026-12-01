@@ -50,8 +50,14 @@ public class PaymentAttemptStateService {
         @Autowired(required = false)
         private FinancialBlockRepository blockRepository;
 
+        @Autowired(required = false)
+        private OrderTrackingService orderTrackingService;
+
         @Value("${payment.order-expiration-minutes:60}")
-        private long orderExpirationMinutes;
+        private long orderExpirationMinutes = 60L;
+
+        @Value("${payment.boleto-expiration-minutes:5760}")
+        private long boletoExpirationMinutes = 5760L;
 
         public record PreparedAttempt(Payment payment, boolean newlyCreated) {
         }
@@ -80,10 +86,13 @@ public class PaymentAttemptStateService {
                         throw new ResourceNotFoundException("Pedido não encontrado.");
                 }
 
-                // 4. Verifica se o pedido ainda está dentro do prazo.
+                // 4. Verifica se o pedido ainda está dentro do prazo (boleto mantém janela estendida para compensação).
+                long effectiveExpirationMinutes = "BOLETO".equalsIgnoreCase(paymentMethod)
+                                ? Math.max(orderExpirationMinutes, boletoExpirationMinutes)
+                                : orderExpirationMinutes;
                 if (order.getCreatedAt() == null
                                 || !order.getCreatedAt().isAfter(
-                                                LocalDateTime.now().minusMinutes(orderExpirationMinutes))) {
+                                                LocalDateTime.now().minusMinutes(effectiveExpirationMinutes))) {
                         throw new ConflictException(
                                         "O prazo para pagamento deste pedido expirou.");
                 }
@@ -697,19 +706,26 @@ public class PaymentAttemptStateService {
                                         || !order.getCreatedAt().isAfter(
                                                         LocalDateTime.now().minusMinutes(orderExpirationMinutes));
 
-                        if (expired || order.isStockReleased()) {
-                                order.setStatus(OrderStatus.PAYMENT_REVIEW.name());
-                        } else {
-                                order.setStatus(OrderStatus.PAID.name());
-                        }
+                        OrderStatus nextOrderStatus = (expired || order.isStockReleased())
+                                        ? OrderStatus.PAYMENT_REVIEW
+                                        : OrderStatus.PAID;
+                        order.setStatus(nextOrderStatus.name());
 
-                        orderRepository.save(order);
+                        Order savedOrder = orderRepository.save(order);
+                        if (orderTrackingService != null) {
+                                orderTrackingService.recordStatusChange(
+                                                savedOrder, OrderStatus.valueOf(orderStatus), nextOrderStatus, "PAYMENT_GATEWAY");
+                        }
 
                 } else if (paymentStatus == PaymentStatus.FAILED
                                 && OrderStatus.PENDING_PAYMENT.name().equals(orderStatus)) {
 
                         order.setStatus(OrderStatus.PAYMENT_FAILED.name());
-                        orderRepository.save(order);
+                        Order savedOrder = orderRepository.save(order);
+                        if (orderTrackingService != null) {
+                                orderTrackingService.recordStatusChange(
+                                                savedOrder, OrderStatus.PENDING_PAYMENT, OrderStatus.PAYMENT_FAILED, "PAYMENT_GATEWAY");
+                        }
                 }
         }
 }

@@ -416,6 +416,15 @@ public class ProductService {
         if (product.getPrice().compareTo(BigDecimal.ZERO) < 0) {
             throw new IllegalArgumentException("Preço do produto não pode ser negativo.");
         }
+        if (product.getPromotionalPrice() != null) {
+            if (product.getPromotionalPrice().compareTo(BigDecimal.ZERO) < 0) {
+                throw new IllegalArgumentException("Preço promocional não pode ser negativo.");
+            }
+            if (product.getPromotionalPrice().compareTo(BigDecimal.ZERO) > 0
+                    && product.getPromotionalPrice().compareTo(product.getPrice()) >= 0) {
+                throw new IllegalArgumentException("Preço promocional deve ser menor que o preço original.");
+            }
+        }
         if (product instanceof PhysicalProduct physicalProduct && physicalProduct.getStock() < 0) {
             throw new IllegalArgumentException("Estoque do produto não pode ser negativo.");
         }

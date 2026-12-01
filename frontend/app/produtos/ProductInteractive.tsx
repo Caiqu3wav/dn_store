@@ -40,6 +40,11 @@ export default function ProductInteractive({
     const [isSharing, setIsSharing] = useState(false);
     const favorite = isFavorite(product.id);
 
+    const hasPromo = product.promotionalPrice != null
+        && product.promotionalPrice > 0
+        && product.promotionalPrice < product.price;
+    const effectivePrice = hasPromo ? product.promotionalPrice! : product.price;
+
     const handleAddToCart = () => {
         if (!selectedVariant || !selectedVariant.active || selectedVariant.stock < 1) return;
         const added = addItem({
@@ -48,7 +53,7 @@ export default function ProductInteractive({
             productVariantId: selectedVariant.id,
             availableStock: selectedVariant.stock,
             name: product.name,
-            price: product.price,
+            price: effectivePrice,
             image: productImages[0] ?? '',
             quantity: 1,
             size: selectedVariant.size
@@ -163,15 +168,28 @@ export default function ProductInteractive({
                     {product.name}
                 </h1>
 
-                <p className="text-xl font-bold mb-6">
-                    {new Intl.NumberFormat(
-                        'pt-BR',
-                        {
-                            style: 'currency',
-                            currency: 'BRL'
-                        }
-                    ).format(product.price)}
-                </p>
+                <div className="mb-6">
+                    {hasPromo ? (
+                        <div className="flex items-baseline gap-3">
+                            <span className="text-base line-through text-gray-400">
+                                {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(product.price)}
+                            </span>
+                            <span className="text-2xl font-bold text-green-600">
+                                {new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL' }).format(effectivePrice)}
+                            </span>
+                        </div>
+                    ) : (
+                        <p className="text-xl font-bold">
+                            {new Intl.NumberFormat(
+                                'pt-BR',
+                                {
+                                    style: 'currency',
+                                    currency: 'BRL'
+                                }
+                            ).format(product.price)}
+                        </p>
+                    )}
+                </div>
 
                 <div className="prose prose-gray mb-8">
                     <p>{product.description}</p>

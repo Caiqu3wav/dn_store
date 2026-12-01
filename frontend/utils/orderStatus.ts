@@ -30,6 +30,61 @@ export const orderStatusStyle = (status: string) => {
     }
 };
 
+export const orderStatusLightBadgeStyle = (status: string) => {
+    switch (status) {
+        case 'PENDING_PAYMENT':
+        case 'PAYMENT_REVIEW':
+            return 'bg-amber-50 text-amber-800 border-amber-200';
+        case 'PAID':
+        case 'PROCESSING':
+            return 'bg-blue-50 text-blue-800 border-blue-200';
+        case 'SHIPPED':
+            return 'bg-purple-50 text-purple-800 border-purple-200';
+        case 'DELIVERED':
+            return 'bg-green-50 text-green-800 border-green-200';
+        default:
+            return 'bg-red-50 text-red-800 border-red-200';
+    }
+};
+
+export const orderProcessSummary = (status: string): string => {
+    switch (status) {
+        case 'PENDING_PAYMENT':
+            return 'Aguardando confirmação do pagamento para iniciar a preparação.';
+        case 'PAID':
+            return 'Pagamento aprovado! Seu pedido entrou na fila de separação.';
+        case 'PROCESSING':
+            return 'Nossa equipe está separando e embalando os produtos para envio.';
+        case 'SHIPPED':
+            return 'Pedido despachado! Acompanhe a entrega pelo rastreio abaixo.';
+        case 'DELIVERED':
+            return 'Pedido entregue no endereço cadastrado.';
+        case 'PAYMENT_FAILED':
+            return 'A tentativa de pagamento não foi aprovada.';
+        case 'PAYMENT_REVIEW':
+            return 'Pagamento em análise pela equipe da DN Store.';
+        case 'EXPIRED':
+            return 'O prazo para pagamento foi encerrado e os itens voltaram ao estoque.';
+        case 'CANCELLED':
+            return 'Pedido cancelado.';
+        default:
+            return '';
+    }
+};
+
+export const paymentMethodLabel = (method?: string | null): string => {
+    switch (method?.toUpperCase()) {
+        case 'PIX':
+            return 'Pix';
+        case 'BOLETO':
+            return 'Boleto bancário';
+        case 'CREDIT_CARD':
+            return 'Cartão de crédito';
+        default:
+            return method || 'Não selecionado';
+    }
+};
+
 // Pedidos em que o pagamento nunca foi concluído (carrinho que chegou ao "Confirmar pagamento" e parou,
 // PIX não pago, expirado). Ficam no banco para reserva/liberação de estoque e conciliação, mas não são
 // vendas, então o painel admin os esconde por padrão.

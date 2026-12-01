@@ -26,6 +26,8 @@ import org.hibernate.annotations.JdbcTypeCode;
 public class OrderStatusAudit {
 
     public static final String MANUAL_PAYMENT_CONFIRMATION = "MANUAL_PAYMENT_CONFIRMATION";
+    public static final String STATUS_CHANGE = "STATUS_CHANGE";
+    public static final String TRACKING_UPDATE = "TRACKING_UPDATE";
 
     @Id @GeneratedValue(strategy = GenerationType.AUTO) @JdbcTypeCode(java.sql.Types.VARCHAR)
     private UUID id;

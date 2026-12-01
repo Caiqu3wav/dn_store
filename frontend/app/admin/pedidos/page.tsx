@@ -2,14 +2,15 @@
 
 import { memo, useCallback, useState } from 'react';
 import useSWR from 'swr';
-import { BadgeCheck, Calendar, Eye, History, MapPin, Package, ShoppingBag, User } from 'lucide-react';
+import { BadgeCheck, Calendar, Eye, History, MapPin, Package, Plus, ShoppingBag, Truck, User } from 'lucide-react';
 import { toast } from 'react-hot-toast';
 import { fetcher } from '@/services/productService';
 import { adminService, AdminOrder, OrderStatusAuditEntry } from '@/services/adminService';
+import { getApiErrorMessage } from '@/utils/apiError';
 import { isUnpaidOrder, orderStatusLabel as statusLabel } from '@/utils/orderStatus';
 import { Badge, Button, Card, CardHeader, EmptyState, ErrorState, IconButton, PageHeader, TableSkeletonRows } from '../_components/ui';
 import { OrderStatusBadge } from '../_components/OrderStatusBadge';
-import { Select, Textarea } from '../_components/form';
+import { Input, Select, Textarea } from '../_components/form';
 import { Table, TableWrap, Tbody, Td, Th, Thead, rowClass } from '../_components/table';
 import { cn } from '../../components/ui/Button';
 
@@ -85,12 +86,38 @@ export default function AdminOrdersPage() {
     const [confirmingPayment, setConfirmingPayment] = useState(false);
     const [paymentReason, setPaymentReason] = useState('');
     const [submittingPayment, setSubmittingPayment] = useState(false);
+    const [editingTracking, setEditingTracking] = useState(false);
+    const [trackingForm, setTrackingForm] = useState({
+        carrierName: '',
+        trackingCode: '',
+        trackingUrl: '',
+        note: '',
+        markAsShipped: true,
+    });
+    const [savingTracking, setSavingTracking] = useState(false);
+    const [addingTrackingEvent, setAddingTrackingEvent] = useState(false);
+    const [eventForm, setEventForm] = useState({ title: '', description: '', location: '' });
+    const [savingEvent, setSavingEvent] = useState(false);
     const {
         data: auditEntries,
         error: auditError,
         mutate: reloadAudit,
     } = useSWR<OrderStatusAuditEntry[]>(
         selectedOrder ? `/orders/${selectedOrder.id}/status-audit` : null,
+        fetcher
+    );
+    const {
+        data: trackingEvents,
+        mutate: reloadTrackingEvents,
+    } = useSWR<Array<{
+        id: string | null;
+        status: string;
+        title: string;
+        description: string | null;
+        location: string | null;
+        occurredAt: string;
+    }>>(
+        selectedOrder ? `/orders/${selectedOrder.id}/tracking-events` : null,
         fetcher
     );
 
@@ -101,20 +128,72 @@ export default function AdminOrdersPage() {
         setSelectedOrder(order);
         setConfirmingPayment(false);
         setPaymentReason('');
+        setEditingTracking(false);
+        setAddingTrackingEvent(false);
+        setTrackingForm({
+            carrierName: order.carrierName ?? order.shippingType ?? '',
+            trackingCode: order.trackingCode ?? '',
+            trackingUrl: order.trackingUrl ?? '',
+            note: '',
+            markAsShipped: order.status === 'PAID' || order.status === 'PROCESSING',
+        });
+        setEventForm({ title: '', description: '', location: '' });
     }, []);
 
     const handleUpdateStatus = useCallback(async (orderId: string, status: string) => {
         try {
-            await adminService.updateOrderStatus(orderId, status);
+            const updated = await adminService.updateOrderStatus(orderId, status);
             toast.success('Status atualizado!');
-            await mutate();
+            await Promise.all([mutate(), reloadAudit(), reloadTrackingEvents()]);
             setSelectedOrder((previous) =>
-                previous?.id === orderId ? { ...previous, status } : previous
+                previous?.id === orderId ? { ...previous, ...updated, status } : previous
             );
-        } catch {
-            toast.error('Erro ao atualizar status do pedido.');
+        } catch (error) {
+            toast.error(getApiErrorMessage(error, 'Erro ao atualizar status do pedido.'));
         }
-    }, [mutate]);
+    }, [mutate, reloadAudit, reloadTrackingEvents]);
+
+    const handleSaveTracking = async () => {
+        if (!selectedOrder || savingTracking) return;
+        setSavingTracking(true);
+        try {
+            const updated = await adminService.updateOrderTracking(selectedOrder.id, {
+                carrierName: trackingForm.carrierName,
+                trackingCode: trackingForm.trackingCode,
+                trackingUrl: trackingForm.trackingUrl,
+                note: trackingForm.note,
+                markAsShipped: trackingForm.markAsShipped,
+            });
+            setSelectedOrder(updated);
+            setEditingTracking(false);
+            await Promise.all([mutate(), reloadAudit(), reloadTrackingEvents()]);
+            toast.success('Informações de rastreio salvas!');
+        } catch (error) {
+            toast.error(getApiErrorMessage(error, 'Não foi possível salvar o rastreio.'));
+        } finally {
+            setSavingTracking(false);
+        }
+    };
+
+    const handleAddTrackingEvent = async () => {
+        if (!selectedOrder || savingEvent || !eventForm.title.trim()) return;
+        setSavingEvent(true);
+        try {
+            await adminService.addOrderTrackingEvent(selectedOrder.id, {
+                title: eventForm.title.trim(),
+                description: eventForm.description.trim() || undefined,
+                location: eventForm.location.trim() || undefined,
+            });
+            setEventForm({ title: '', description: '', location: '' });
+            setAddingTrackingEvent(false);
+            await reloadTrackingEvents();
+            toast.success('Atualização adicionada à linha do tempo.');
+        } catch (error) {
+            toast.error(getApiErrorMessage(error, 'Não foi possível registrar o evento.'));
+        } finally {
+            setSavingEvent(false);
+        }
+    };
 
     const handleConfirmPayment = async () => {
         if (!selectedOrder || paymentReason.trim().length < MIN_REASON_LENGTH) return;
@@ -409,6 +488,141 @@ export default function AdminOrdersPage() {
                                 </div>
                             </section>
 
+                            <section className="space-y-3 border-t border-adm-line pt-4">
+                                <div className="flex items-center justify-between gap-2">
+                                    <h3 className="flex items-center gap-2 text-sm font-semibold text-adm-ink-muted">
+                                        <Truck className="h-4 w-4" aria-hidden="true" />
+                                        Entrega e rastreio
+                                    </h3>
+                                    <Button
+                                        size="sm"
+                                        onClick={() => setEditingTracking((prev) => !prev)}
+                                    >
+                                        {editingTracking ? 'Fechar' : selectedOrder.trackingCode ? 'Editar rastreio' : 'Informar rastreio'}
+                                    </Button>
+                                </div>
+
+                                <div className="space-y-1 rounded-adm-control bg-adm-sunken p-3 text-xs text-adm-ink-muted">
+                                    <div>
+                                        <span className="text-adm-ink-subtle">Modalidade: </span>
+                                        {selectedOrder.carrierName || selectedOrder.shippingType || 'Não informada'}
+                                        {selectedOrder.shippingDeadlineDays ? ` (${selectedOrder.shippingDeadlineDays} dias úteis)` : ''}
+                                    </div>
+                                    <div>
+                                        <span className="text-adm-ink-subtle">Código de rastreio: </span>
+                                        <span className="font-mono text-adm-ink">
+                                            {selectedOrder.trackingCode || 'Ainda não informado'}
+                                        </span>
+                                    </div>
+                                </div>
+
+                                {editingTracking && (
+                                    <div className="space-y-2 rounded-adm-control border border-adm-line bg-adm-sunken p-3 text-xs">
+                                        <Input
+                                            placeholder="Transportadora (ex.: Correios, Jadlog)"
+                                            value={trackingForm.carrierName}
+                                            onChange={(e) => setTrackingForm((f) => ({ ...f, carrierName: e.target.value }))}
+                                        />
+                                        <Input
+                                            placeholder="Código de rastreio (ex.: BR123456789SP)"
+                                            value={trackingForm.trackingCode}
+                                            onChange={(e) => setTrackingForm((f) => ({ ...f, trackingCode: e.target.value }))}
+                                        />
+                                        <Input
+                                            placeholder="URL de rastreio (opcional, https://...)"
+                                            value={trackingForm.trackingUrl}
+                                            onChange={(e) => setTrackingForm((f) => ({ ...f, trackingUrl: e.target.value }))}
+                                        />
+                                        <Input
+                                            placeholder="Observação para o cliente (opcional)"
+                                            value={trackingForm.note}
+                                            onChange={(e) => setTrackingForm((f) => ({ ...f, note: e.target.value }))}
+                                        />
+                                        {(selectedOrder.status === 'PAID' || selectedOrder.status === 'PROCESSING') && (
+                                            <label className="flex items-center gap-2 pt-1 text-adm-ink-muted">
+                                                <input
+                                                    type="checkbox"
+                                                    checked={trackingForm.markAsShipped}
+                                                    onChange={(e) => setTrackingForm((f) => ({ ...f, markAsShipped: e.target.checked }))}
+                                                />
+                                                Marcar pedido como enviado (SHIPPED)
+                                            </label>
+                                        )}
+                                        <Button
+                                            variant="primary"
+                                            size="sm"
+                                            className="w-full"
+                                            disabled={savingTracking}
+                                            onClick={() => { void handleSaveTracking(); }}
+                                        >
+                                            {savingTracking ? 'Salvando...' : 'Salvar rastreio'}
+                                        </Button>
+                                    </div>
+                                )}
+
+                                <div className="space-y-2">
+                                    <div className="flex items-center justify-between">
+                                        <span className="text-xs font-semibold text-adm-ink-subtle">LINHA DO TEMPO DO CLIENTE</span>
+                                        <button
+                                            type="button"
+                                            onClick={() => setAddingTrackingEvent((prev) => !prev)}
+                                            className="inline-flex items-center gap-1 text-xs font-medium text-adm-accent-ink hover:underline"
+                                        >
+                                            <Plus className="h-3.5 w-3.5" aria-hidden="true" />
+                                            Nova atualização
+                                        </button>
+                                    </div>
+
+                                    {addingTrackingEvent && (
+                                        <div className="space-y-2 rounded-adm-control border border-adm-line bg-adm-sunken p-3 text-xs">
+                                            <Input
+                                                placeholder="Título (ex.: Objeto postado nos Correios)"
+                                                value={eventForm.title}
+                                                onChange={(e) => setEventForm((f) => ({ ...f, title: e.target.value }))}
+                                            />
+                                            <Input
+                                                placeholder="Descrição (opcional)"
+                                                value={eventForm.description}
+                                                onChange={(e) => setEventForm((f) => ({ ...f, description: e.target.value }))}
+                                            />
+                                            <Input
+                                                placeholder="Localização (opcional, ex.: São José dos Campos/SP)"
+                                                value={eventForm.location}
+                                                onChange={(e) => setEventForm((f) => ({ ...f, location: e.target.value }))}
+                                            />
+                                            <Button
+                                                variant="primary"
+                                                size="sm"
+                                                className="w-full"
+                                                disabled={savingEvent || !eventForm.title.trim()}
+                                                onClick={() => { void handleAddTrackingEvent(); }}
+                                            >
+                                                {savingEvent ? 'Registrando...' : 'Registrar atualização'}
+                                            </Button>
+                                        </div>
+                                    )}
+
+                                    {trackingEvents && trackingEvents.length > 0 && (
+                                        <ul className="max-h-48 space-y-1.5 overflow-y-auto pr-1">
+                                            {trackingEvents.map((ev, idx) => (
+                                                <li
+                                                    key={ev.id ?? `${ev.status}-${idx}`}
+                                                    className="rounded-adm-control bg-adm-sunken p-2.5 text-xs text-adm-ink-muted"
+                                                >
+                                                    <div className="flex justify-between gap-2 font-medium text-adm-ink">
+                                                        <span>{ev.title}</span>
+                                                        <span className="shrink-0 text-[11px] text-adm-ink-subtle">
+                                                            {new Date(ev.occurredAt).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}
+                                                        </span>
+                                                    </div>
+                                                    {ev.description && <div className="mt-0.5 text-adm-ink-subtle">{ev.description}</div>}
+                                                </li>
+                                            ))}
+                                        </ul>
+                                    )}
+                                </div>
+                            </section>
+
                             <section className="space-y-2 border-t border-adm-line pt-4">
                                 <h3 className="flex items-center gap-2 text-sm font-semibold text-adm-ink-muted">
                                     <History className="h-4 w-4" aria-hidden="true" />
@@ -432,7 +646,11 @@ export default function AdminOrdersPage() {
                                                 <div className="font-semibold text-adm-ink">
                                                     {statusLabel(entry.previousStatus)} → {statusLabel(entry.newStatus)}
                                                     <span className="ml-2 font-normal text-adm-warning">
-                                                        (confirmação manual)
+                                                        {entry.changeType === 'MANUAL_PAYMENT_CONFIRMATION'
+                                                            ? '(confirmação manual)'
+                                                            : entry.changeType === 'TRACKING_UPDATE'
+                                                                ? '(rastreio/envio)'
+                                                                : '(alteração de status)'}
                                                     </span>
                                                 </div>
                                                 <div className="text-adm-ink-subtle">

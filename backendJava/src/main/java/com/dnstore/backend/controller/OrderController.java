@@ -1,14 +1,17 @@
 package com.dnstore.backend.controller;
 
+import com.dnstore.backend.dto.CustomerOrderDtos.TrackingEventView;
 import com.dnstore.backend.model.Order;
 import com.dnstore.backend.model.enums.Role;
 import com.dnstore.backend.model.User;
 import com.dnstore.backend.exception.ResourceNotFoundException;
 import com.dnstore.backend.service.OrderService;
+import com.dnstore.backend.service.OrderTrackingService;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.Size;
 import jakarta.validation.Valid;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.core.annotation.AuthenticationPrincipal;
@@ -21,10 +24,21 @@ import java.util.UUID;
 @Slf4j
 @RestController
 @RequestMapping("/api/orders")
-@RequiredArgsConstructor
 public class OrderController {
 
     private final OrderService orderService;
+    private final OrderTrackingService orderTrackingService;
+
+    @Autowired
+    public OrderController(OrderService orderService, OrderTrackingService orderTrackingService) {
+        this.orderService = orderService;
+        this.orderTrackingService = orderTrackingService;
+    }
+
+    /** Compatibility constructor for focused controller unit tests. */
+    public OrderController(OrderService orderService) {
+        this(orderService, null);
+    }
 
     @PostMapping("/shipping-quotes")
     public ResponseEntity<?> quoteShipping(
@@ -107,15 +121,87 @@ public class OrderController {
      */
     @PutMapping("/{id}/status")
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<?> updateStatus(@PathVariable UUID id, @RequestBody Map<String, String> body) {
-        String status = body.get("status");
-        if (body == null || status == null || status.isBlank()) {
+    public ResponseEntity<?> updateStatus(
+            @PathVariable UUID id,
+            @RequestBody(required = false) Map<String, String> body,
+            @AuthenticationPrincipal User admin) {
+        String status = body == null ? null : body.get("status");
+        if (status == null || status.isBlank()) {
             throw new IllegalArgumentException("Status é obrigatório.");
         }
-        Order order = orderService.updateStatus(id, status)
+        String reason = body.get("reason");
+        Order order = orderService.updateStatus(id, status, admin, reason)
                 .orElseThrow(() -> new ResourceNotFoundException("Pedido não encontrado."));
         log.info("order.status_updated orderId={} status={}", id, status);
         return ResponseEntity.ok(order);
+    }
+
+    /**
+     * PUT /api/orders/{id}/tracking
+     * Atualiza código de rastreio, transportadora e opcionalmente marca como enviado (apenas ADMIN).
+     */
+    @PutMapping("/{id}/tracking")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<Order> updateTracking(
+            @PathVariable UUID id,
+            @Valid @RequestBody UpdateTrackingRequest request,
+            @AuthenticationPrincipal User admin) {
+        Order updated = orderTrackingService.updateTracking(
+                id,
+                new OrderTrackingService.TrackingUpdateCommand(
+                        request.trackingCode(),
+                        request.carrierName(),
+                        request.trackingUrl(),
+                        request.note(),
+                        Boolean.TRUE.equals(request.markAsShipped())),
+                admin);
+        return ResponseEntity.ok(updated);
+    }
+
+    /**
+     * GET /api/orders/{id}/tracking-events
+     * Lista eventos da linha do tempo do pedido (apenas ADMIN).
+     */
+    @GetMapping("/{id}/tracking-events")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<List<TrackingEventView>> listTrackingEvents(@PathVariable UUID id) {
+        Order order = orderService.findById(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Pedido não encontrado."));
+        return ResponseEntity.ok(orderTrackingService.timelineForOrder(order, null));
+    }
+
+    /**
+     * POST /api/orders/{id}/tracking-events
+     * Registra uma nova atualização manual de rastreio na linha do tempo do pedido (apenas ADMIN).
+     */
+    @PostMapping("/{id}/tracking-events")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ResponseEntity<TrackingEventView> addTrackingEvent(
+            @PathVariable UUID id,
+            @Valid @RequestBody AddTrackingEventRequest request,
+            @AuthenticationPrincipal User admin) {
+        TrackingEventView created = orderTrackingService.addTrackingEvent(
+                id,
+                new OrderTrackingService.AddEventCommand(
+                        request.title(),
+                        request.description(),
+                        request.location()),
+                admin);
+        return ResponseEntity.status(201).body(created);
+    }
+
+    public record UpdateTrackingRequest(
+            @Size(max = 100) String trackingCode,
+            @Size(max = 100) String carrierName,
+            @Size(max = 500) String trackingUrl,
+            @Size(max = 300) String note,
+            Boolean markAsShipped) {
+    }
+
+    public record AddTrackingEventRequest(
+            @NotBlank @Size(max = 150) String title,
+            @Size(max = 500) String description,
+            @Size(max = 150) String location) {
     }
 
     // DTOs auxiliares

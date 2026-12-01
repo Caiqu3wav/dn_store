@@ -43,6 +43,13 @@ public interface OrderRepository extends JpaRepository<Order, UUID> {
 
     List<Order> findByUserId(UUID userId);
 
+    @EntityGraph(attributePaths = { "items", "items.productVariant", "items.productVariant.product", "coupon" })
+    List<Order> findByUserIdOrderByCreatedAtDescIdAsc(UUID userId);
+
+    @EntityGraph(attributePaths = { "items", "items.productVariant", "items.productVariant.product", "address",
+            "coupon" })
+    java.util.Optional<Order> findByIdAndUser_Id(UUID id, UUID userId);
+
     List<Order> findByStatus(String status);
 
     @Query("SELECT o.id FROM Order o WHERE o.status IN :statuses AND o.createdAt <= :createdBefore")

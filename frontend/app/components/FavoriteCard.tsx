@@ -112,7 +112,7 @@ export function FavoriteCard({ product }: FavoriteCardProps) {
 
                 {/* Price */}
                 <div className="mt-auto mb-3">
-                    {product.promotionalPrice ? (
+                    {product.promotionalPrice != null && product.promotionalPrice > 0 && product.promotionalPrice < product.price ? (
                         <>
                             <span className="text-xs line-through text-gray-400 block">R$ {product.price.toFixed(2)}</span>
                             <span className="text-lg font-bold text-green-600 block">

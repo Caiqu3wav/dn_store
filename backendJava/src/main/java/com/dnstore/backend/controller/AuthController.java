@@ -147,7 +147,7 @@ public class AuthController {
     }
 
     @PostMapping("/verify-email")
-    @Transactional
+    @Transactional(noRollbackFor = IllegalArgumentException.class)
     public ResponseEntity<?> verifyEmail(@Valid @RequestBody EmailCodeRequest request) {
         User user = userRepository.findByEmail(request.getEmail()).orElse(null);
         if (user == null)
@@ -184,7 +184,7 @@ public class AuthController {
     }
 
     @PostMapping("/verify-mfa")
-    @Transactional
+    @Transactional(noRollbackFor = IllegalArgumentException.class)
     public ResponseEntity<?> verifyMfa(@Valid @RequestBody MfaCodeRequest request) {
         User user = userRepository.findByMfaChallengeTokenHash(hash(request.getChallengeToken())).orElse(null);
         if (user == null || !isValidCode(user.getMfaCodeHash(), user.getMfaCodeExpiration(), user.getMfaAttempts(),

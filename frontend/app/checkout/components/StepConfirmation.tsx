@@ -94,12 +94,20 @@ export function StepConfirmation({ orderId, paymentMethod, result, onRetry, onBa
                         : 'Seu pedido foi aprovado.'}
                 </p>
                 <p className="text-xs text-gray-400">Pedido #{orderId}</p>
-                <Link
-                    href="/"
-                    className="inline-block mt-4 bg-brand-red-primary text-white font-bold px-8 py-4 rounded-xl hover:bg-brand-secondary transition-colors"
-                >
-                    Voltar para a Loja
-                </Link>
+                <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
+                    <Link
+                        href={`/conta/pedidos/${orderId}`}
+                        className="inline-block bg-brand-red-primary text-white font-bold px-8 py-4 rounded-xl hover:bg-brand-secondary transition-colors"
+                    >
+                        Acompanhar meu pedido
+                    </Link>
+                    <Link
+                        href="/"
+                        className="inline-block border border-gray-300 text-gray-700 font-bold px-6 py-4 rounded-xl hover:bg-gray-50 transition-colors"
+                    >
+                        Voltar para a Loja
+                    </Link>
+                </div>
             </div>
         );
     }
