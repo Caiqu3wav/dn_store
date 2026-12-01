@@ -6,6 +6,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import api from '@/lib/axios';
 import { getApiErrorMessage } from '@/utils/apiError';
+import { PENDING_ORDER_STORAGE_KEY } from '@/utils/pendingCheckoutOrder';
 
 interface PaymentResult {
     status: string;
@@ -34,7 +35,7 @@ export function StepConfirmation({ orderId, paymentMethod, result, onRetry, onBa
 
     useEffect(() => {
         if (status === 'PAID' || status === 'FAILED' || status === 'REFUNDED') {
-            sessionStorage.removeItem('dn-store-payment-order');
+            sessionStorage.removeItem(PENDING_ORDER_STORAGE_KEY);
         }
     }, [status]);
 
